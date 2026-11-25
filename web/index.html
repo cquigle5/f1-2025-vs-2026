@@ -11,10 +11,10 @@
     --gridline: #e1e0d9;
     --baseline: #c3c2b7;
     --border: rgba(11,11,11,0.10);
-    --c2025: #2a78d6;      /* categorical slot 1: blue */
-    --c2026: #eb6834;      /* categorical slot 2: orange */
-    --c2025-soft: rgba(42,120,214,0.35);
-    --c2026-soft: rgba(235,104,52,0.35);
+    --c2025: #15151a;      /* 2025: near-black */
+    --c2026: #e10600;      /* 2026: F1 red */
+    --c2025-soft: rgba(21,21,26,0.35);
+    --c2026-soft: rgba(225,6,0,0.35);
   }
   * { box-sizing: border-box; }
   body {
@@ -225,8 +225,8 @@
 
 <script>
 const COLOR = { 2025: "var2025", 2026: "var2026" };
-const C2025 = "#2a78d6";
-const C2026 = "#eb6834";
+const C2025 = "#15151a";
+const C2026 = "#e10600";
 
 const barTip = d3.select("#bar-tip");
 const lineTip = d3.select("#line-tip");
