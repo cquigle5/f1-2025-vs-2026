@@ -1,0 +1,6 @@
+.venv/
+cache/
+__pycache__/
+*.pyc
+diag*.py
+data/races.test.json

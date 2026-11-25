@@ -1,0 +1,623 @@
+<title>F1 2025 vs 2026</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1: #fcfcfb;
+    --page: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --gridline: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --c2025: #2a78d6;      /* categorical slot 1: blue */
+    --c2026: #eb6834;      /* categorical slot 2: orange */
+    --c2025-soft: rgba(42,120,214,0.35);
+    --c2026-soft: rgba(235,104,52,0.35);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 40px 24px 16px;
+  }
+  header h1 {
+    font-size: 28px;
+    margin: 0 0 8px;
+    letter-spacing: -0.01em;
+  }
+  header p {
+    color: var(--text-secondary);
+    font-size: 15px;
+    max-width: 720px;
+    line-height: 1.5;
+    margin: 0;
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 8px 24px 80px;
+  }
+  section.card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 28px 0;
+  }
+  section.card h2 {
+    font-size: 18px;
+    margin: 0 0 4px;
+  }
+  section.card .takeaway {
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin: 0 0 18px;
+  }
+  .legend {
+    display: flex;
+    gap: 18px;
+    align-items: center;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+  }
+  .legend .key { display: flex; align-items: center; gap: 6px; }
+  .legend .swatch { width: 14px; height: 4px; border-radius: 2px; display: inline-block; }
+  .toggle {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 4px;
+  }
+  .toggle button {
+    border: none;
+    background: var(--surface-1);
+    color: var(--text-secondary);
+    font-size: 13px;
+    padding: 7px 16px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .toggle button.active {
+    background: var(--text-primary);
+    color: #fff;
+  }
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  #chart-toggle, #chart-detail {
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+  .bar-tip, .line-tip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--text-primary);
+    color: #fff;
+    font-size: 12px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    line-height: 1.4;
+    opacity: 0;
+    transition: opacity 0.1s;
+    z-index: 20;
+    max-width: 220px;
+  }
+  .bar-tip strong, .line-tip strong { font-size: 13px; }
+  .axis-label { fill: var(--text-muted); font-size: 11px; }
+  .axis path, .axis line { stroke: var(--gridline); }
+  .grid line { stroke: var(--gridline); stroke-width: 1; }
+  .group-label { fill: var(--text-secondary); font-size: 11px; text-anchor: middle; }
+  .unpaired-divider { stroke: var(--baseline); stroke-dasharray: 2,3; }
+  .section-tag { fill: var(--text-muted); font-size: 11px; font-style: italic; }
+  .lenses-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .lens-cell {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .lens-cell h3 { font-size: 14px; margin: 0 0 2px; }
+  .lens-cell .lens-sub { color: var(--text-muted); font-size: 12px; margin: 0 0 10px; }
+  .stat-row { display: flex; gap: 24px; align-items: flex-end; margin-top: 8px; }
+  .stat-tile .stat-season { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
+  .stat-tile .stat-value { font-size: 30px; font-weight: 600; }
+  .stat-tile .stat-caption { font-size: 12px; color: var(--text-muted); margin-top: 2px; max-width: 180px; }
+  .footnote { font-size: 11px; color: var(--text-muted); margin-top: 10px; font-style: italic; }
+  select {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface-1);
+    color: var(--text-primary);
+  }
+  .race-meta { font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; }
+  .race-meta b { color: var(--text-primary); }
+  .driver-label { font-size: 9px; fill: var(--text-secondary); }
+  .pos-line { fill: none; stroke: var(--text-muted); stroke-width: 1.4; opacity: 0.55; }
+  .pos-line.hot { opacity: 1; stroke-width: 2.4; }
+  .pass-dot { stroke: var(--surface-1); stroke-width: 2; }
+  .close-dot { fill: var(--text-muted); opacity: 0.35; }
+  .empty-state { color: var(--text-muted); font-size: 13px; padding: 30px 0; text-align: center; }
+  footer {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 60px;
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+  @media (max-width: 700px) {
+    .lenses-grid { grid-template-columns: 1fr; }
+    .toolbar { align-items: flex-start; }
+  }
+</style>
+
+<header>
+  <h1>Did F1's 2026 rules actually fix the racing?</h1>
+  <p>2025 vs. 2026, race by race. The answer depends on what you measure &mdash; raw position
+     changes tell a different story than overtakes that survive a stricter definition.</p>
+</header>
+
+<main>
+
+  <section class="card" id="view-toggle">
+    <div class="toolbar">
+      <div>
+        <h2 id="toggle-headline">Loading…</h2>
+        <p class="takeaway" id="toggle-sub"></p>
+      </div>
+      <div class="toggle" id="def-toggle">
+        <button data-mode="loose" class="active">Loose</button>
+        <button data-mode="strict">Strict</button>
+      </div>
+    </div>
+    <div class="legend">
+      <span class="key"><span class="swatch" style="background:var(--c2025)"></span>2025</span>
+      <span class="key"><span class="swatch" style="background:var(--c2026)"></span>2026</span>
+      <span class="key" style="color:var(--text-muted)">Lighter bars = circuit raced in only one season</span>
+    </div>
+    <div id="chart-toggle"></div>
+  </section>
+
+  <section class="card" id="view-lenses">
+    <h2>Four lenses on the same question</h2>
+    <p class="takeaway">Same two seasons, four different measurements &mdash; paired circuits only, unless noted.</p>
+    <div class="lenses-grid" id="lenses-grid"></div>
+  </section>
+
+  <section class="card" id="view-detail">
+    <h2>Inside one race</h2>
+    <p class="takeaway">Lap-by-lap track position. Dots mark overtakes that survive the strict definition.</p>
+    <div class="toolbar">
+      <select id="race-select"></select>
+    </div>
+    <p class="race-meta" id="race-meta"></p>
+    <div id="chart-detail"></div>
+  </section>
+
+</main>
+
+<footer>
+  Data via FastF1. Prototype checkpoint &mdash; see repo notes for data caveats and what's unfinished.
+</footer>
+
+<div class="bar-tip" id="bar-tip"></div>
+<div class="line-tip" id="line-tip"></div>
+
+<script>
+const COLOR = { 2025: "var2025", 2026: "var2026" };
+const C2025 = "#2a78d6";
+const C2026 = "#eb6834";
+
+const barTip = d3.select("#bar-tip");
+const lineTip = d3.select("#line-tip");
+
+function showTip(sel, html, x, y) {
+  sel.style("opacity", 1).html(html).style("left", (x + 14) + "px").style("top", (y + 14) + "px");
+}
+function hideTip(sel) { sel.style("opacity", 0); }
+
+d3.json("data/races.json").then(data => {
+  if (!data) return;
+  init(data);
+}).catch(err => {
+  d3.select("#chart-toggle").html(
+    `<p class="empty-state">Could not load data/races.json (${err}). ` +
+    `Run the pipeline first, and serve this page over HTTP (see README).</p>`
+  );
+});
+
+function init(data) {
+  const races = data.races;
+  const pairing = data.pairing;
+
+  const byLocation = new Map();
+  races.forEach(r => {
+    if (!byLocation.has(r.location)) byLocation.set(r.location, {});
+    byLocation.get(r.location)[r.season] = r;
+  });
+
+  const paired = pairing.paired
+    .map(loc => ({ location: loc, r2025: byLocation.get(loc)[2025], r2026: byLocation.get(loc)[2026] }))
+    .filter(p => p.r2025 && p.r2026);
+
+  const unpaired = [
+    ...pairing.unpaired2025.map(loc => byLocation.get(loc)[2025]).filter(Boolean),
+    ...pairing.unpaired2026.map(loc => byLocation.get(loc)[2026]).filter(Boolean),
+  ];
+
+  renderToggleChart(paired, unpaired);
+  renderLenses(races, paired);
+  renderDetail(races);
+}
+
+/* ---------------- View 1: definition toggle ---------------- */
+
+function renderToggleChart(paired, unpaired) {
+  let mode = "loose";
+  const field = m => m === "loose" ? "loosePassCount" : "strictPassCount";
+
+  const headline = { loose: "Raw position changes look fairly close between seasons",
+                      strict: "Stricter counting cuts the overtakes" };
+  const sub = { loose: "Every lap-to-lap position gain, including pit-stop shuffles and safety-car restarts.",
+                strict: "Excludes lap 1, pit in/out laps, safety car / VSC periods, and retired drivers." };
+
+  d3.select("#toggle-headline").text(headline[mode]);
+  d3.select("#toggle-sub").text(sub[mode]);
+
+  const sorted = [...paired].sort((a, b) =>
+    Math.abs(b.r2026.strictPassCount - b.r2025.strictPassCount) -
+    Math.abs(a.r2026.strictPassCount - a.r2025.strictPassCount)
+  );
+
+  const margin = { top: 10, right: 20, bottom: 70, left: 44 };
+  const barBandW = 46;
+  const pairedW = sorted.length * barBandW;
+  const unpairedW = unpaired.length * (barBandW * 0.6) + 40;
+  const width = margin.left + margin.right + pairedW + unpairedW + 20;
+  const height = 320;
+  const innerH = height - margin.top - margin.bottom;
+
+  const svg = d3.select("#chart-toggle").html("").append("svg")
+    .attr("width", width).attr("height", height);
+
+  const maxVal = d3.max([...paired.flatMap(p => [p.r2025.loosePassCount, p.r2026.loosePassCount]),
+                          ...unpaired.map(r => r.loosePassCount)]);
+  const y = d3.scaleLinear().domain([0, maxVal]).nice().range([innerH, 0]);
+
+  const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+  // gridlines
+  g.append("g").attr("class", "grid")
+    .call(d3.axisLeft(y).ticks(5).tickSize(-(pairedW + unpairedW + 20)).tickFormat(""))
+    .call(gg => gg.select(".domain").remove());
+
+  g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(5));
+
+  const x0 = d3.scaleBand().domain(sorted.map(d => d.location)).range([0, pairedW]).paddingInner(0.3).paddingOuter(0.15);
+  const x1 = d3.scaleBand().domain(["2025", "2026"]).range([0, x0.bandwidth()]).padding(0.08);
+
+  const pairedGroup = g.append("g");
+  const groups = pairedGroup.selectAll("g.circuit").data(sorted).join("g")
+    .attr("class", "circuit")
+    .attr("transform", d => `translate(${x0(d.location)},0)`);
+
+  function barsFor(sel, seasonKey, race, color) {
+    sel.append("rect")
+      .attr("class", "bar bar-" + seasonKey)
+      .attr("x", x1(seasonKey))
+      .attr("width", x1.bandwidth())
+      .attr("rx", 4)
+      .attr("fill", color)
+      .attr("y", innerH).attr("height", 0)
+      .on("mousemove", (ev) => {
+        showTip(barTip,
+          `<strong>${race.eventName}</strong><br>${seasonKey} &middot; ${mode} passes: <strong>${race[field(mode)]}</strong>`,
+          ev.clientX, ev.clientY);
+      })
+      .on("mouseleave", () => hideTip(barTip));
+  }
+
+  groups.each(function(d) {
+    const sel = d3.select(this);
+    barsFor(sel, "2025", d.r2025, C2025);
+    barsFor(sel, "2026", d.r2026, C2026);
+  });
+
+  groups.append("text")
+    .attr("class", "group-label")
+    .attr("x", x0.bandwidth() / 2)
+    .attr("y", innerH + 18)
+    .attr("transform", d => `rotate(28, ${x0.bandwidth() / 2}, ${innerH + 18})`)
+    .style("text-anchor", "start")
+    .text(d => d.location);
+
+  // unpaired section
+  const unpairedX = pairedW + 40;
+  g.append("line").attr("class", "unpaired-divider")
+    .attr("x1", pairedW + 18).attr("x2", pairedW + 18)
+    .attr("y1", 0).attr("y2", innerH);
+  g.append("text").attr("class", "section-tag")
+    .attr("x", unpairedX).attr("y", -2)
+    .text("unpaired");
+
+  const xu = d3.scaleBand().domain(unpaired.map(r => r.location + r.season))
+    .range([unpairedX, unpairedX + unpairedW]).padding(0.3);
+
+  const ug = g.append("g").selectAll("g.u").data(unpaired).join("g")
+    .attr("class", "u")
+    .attr("transform", d => `translate(${xu(d.location + d.season)},0)`);
+
+  ug.append("rect")
+    .attr("class", "bar")
+    .attr("width", xu.bandwidth())
+    .attr("rx", 4)
+    .attr("fill", d => d.season === 2025 ? C2025 : C2026)
+    .attr("opacity", 0.4)
+    .attr("y", innerH).attr("height", 0)
+    .on("mousemove", (ev, d) => {
+      showTip(barTip,
+        `<strong>${d.eventName}</strong> (${d.season})<br>${mode} passes: <strong>${d[field(mode)]}</strong><br><em>only raced in ${d.season}</em>`,
+        ev.clientX, ev.clientY);
+    })
+    .on("mouseleave", () => hideTip(barTip));
+
+  ug.append("text").attr("class", "group-label")
+    .attr("x", xu.bandwidth() / 2).attr("y", innerH + 18)
+    .attr("transform", d => `rotate(28, ${xu.bandwidth() / 2}, ${innerH + 18})`)
+    .style("text-anchor", "start")
+    .text(d => d.location);
+
+  function applyMode() {
+    g.selectAll("g.circuit").each(function(d) {
+      d3.select(this).select(".bar-2025")
+        .datum(d.r2025)
+        .transition().duration(550).ease(d3.easeCubicOut)
+        .attr("y", r => y(r[field(mode)]))
+        .attr("height", r => innerH - y(r[field(mode)]));
+      d3.select(this).select(".bar-2026")
+        .datum(d.r2026)
+        .transition().duration(550).ease(d3.easeCubicOut)
+        .attr("y", r => y(r[field(mode)]))
+        .attr("height", r => innerH - y(r[field(mode)]));
+    });
+    ug.select("rect")
+      .transition().duration(550).ease(d3.easeCubicOut)
+      .attr("y", d => y(d[field(mode)]))
+      .attr("height", d => innerH - y(d[field(mode)]));
+  }
+  applyMode();
+
+  d3.selectAll("#def-toggle button").on("click", function() {
+    mode = d3.select(this).attr("data-mode");
+    d3.selectAll("#def-toggle button").classed("active", false);
+    d3.select(this).classed("active", true);
+    d3.select("#toggle-headline").text(headline[mode]);
+    d3.select("#toggle-sub").text(sub[mode]);
+    applyMode();
+  });
+}
+
+/* ---------------- View 2: four lenses ---------------- */
+
+function renderLenses(races, paired) {
+  const grid = d3.select("#lenses-grid").html("");
+
+  const avgStrict2025 = d3.mean(paired, p => p.r2025.strictPassCount);
+  const avgStrict2026 = d3.mean(paired, p => p.r2026.strictPassCount);
+  const avgClose2025 = d3.mean(paired, p => p.r2025.closeLaps);
+  const avgClose2026 = d3.mean(paired, p => p.r2026.closeLaps);
+
+  miniBarCell(grid, "Passing", "Average strict passes per paired race",
+    [{ label: "2025", value: avgStrict2025, color: C2025 },
+     { label: "2026", value: avgStrict2026, color: C2026 }]);
+
+  miniBarCell(grid, "Close laps", "Average driver-laps within 1.0s of the car ahead, per paired race",
+    [{ label: "2025", value: avgClose2025, color: C2025 },
+     { label: "2026", value: avgClose2026, color: C2026 }]);
+
+  // Variety: same race count both seasons (2026 count), first-N 2025 rounds vs all 2026 rounds
+  const races2026 = races.filter(r => r.season === 2026).sort((a, b) => a.round - b.round);
+  const N = races2026.length;
+  const races2025 = races.filter(r => r.season === 2025).sort((a, b) => a.round - b.round).slice(0, N);
+
+  const winners2025 = new Set(races2025.map(r => r.winner && r.winner.driver)).size;
+  const winners2026 = new Set(races2026.map(r => r.winner && r.winner.driver)).size;
+  const teams2025 = new Set(races2025.flatMap(r => r.podium.map(p => p.team))).size;
+  const teams2026 = new Set(races2026.flatMap(r => r.podium.map(p => p.team))).size;
+
+  const varietyCell = grid.append("div").attr("class", "lens-cell");
+  varietyCell.append("h3").text("Variety");
+  varietyCell.append("p").attr("class", "lens-sub").text(`Distinct winners / podium teams, first ${N} races of each season`);
+  const vSvg = varietyCell.append("svg").attr("width", 280).attr("height", 190);
+  drawGroupedMini(vSvg, [
+    { group: "Winners", "2025": winners2025, "2026": winners2026 },
+    { group: "Podium teams", "2025": teams2025, "2026": teams2026 },
+  ]);
+
+  // Suspense: hardcoded from season results
+  const suspenseCell = grid.append("div").attr("class", "lens-cell");
+  suspenseCell.append("h3").text("Suspense");
+  suspenseCell.append("p").attr("class", "lens-sub").text("Races run before the title was mathematically decided (from season results)");
+  const row = suspenseCell.append("div").attr("class", "stat-row");
+  const tile25 = row.append("div").attr("class", "stat-tile");
+  tile25.append("div").attr("class", "stat-season").style("color", C2025).text("2025");
+  tile25.append("div").attr("class", "stat-value").text("24 of 24");
+  tile25.append("div").attr("class", "stat-caption").text("Decided at the final round");
+  const tile26 = row.append("div").attr("class", "stat-tile");
+  tile26.append("div").attr("class", "stat-season").style("color", C2026).text("2026");
+  tile26.append("div").attr("class", "stat-value").text(`19 of ${N}`);
+  tile26.append("div").attr("class", "stat-caption").text("Decided at the Mexico City Grand Prix");
+}
+
+function miniBarCell(grid, title, sub, bars) {
+  const cell = grid.append("div").attr("class", "lens-cell");
+  cell.append("h3").text(title);
+  cell.append("p").attr("class", "lens-sub").text(sub);
+  const svg = cell.append("svg").attr("width", 280).attr("height", 190);
+  const margin = { top: 14, right: 10, bottom: 24, left: 34 };
+  const w = 280 - margin.left - margin.right;
+  const h = 190 - margin.top - margin.bottom;
+  const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+  const x = d3.scaleBand().domain(bars.map(b => b.label)).range([0, w]).padding(0.45);
+  const y = d3.scaleLinear().domain([0, d3.max(bars, b => b.value) * 1.15]).range([h, 0]);
+  g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(4).tickFormat(d3.format(".1f")));
+  g.selectAll("rect").data(bars).join("rect")
+    .attr("x", b => x(b.label)).attr("width", x.bandwidth())
+    .attr("y", b => y(b.value)).attr("height", b => h - y(b.value))
+    .attr("rx", 4).attr("fill", b => b.color);
+  g.selectAll("text.val").data(bars).join("text").attr("class", "val")
+    .attr("x", b => x(b.label) + x.bandwidth() / 2).attr("y", b => y(b.value) - 6)
+    .attr("text-anchor", "middle").style("font-size", "12px").style("fill", "var(--text-primary)")
+    .text(b => b.value.toFixed(1));
+  g.append("g").attr("transform", `translate(0,${h})`)
+    .selectAll("text.lbl").data(bars).join("text").attr("class", "lbl")
+    .attr("x", b => x(b.label) + x.bandwidth() / 2).attr("y", 16)
+    .attr("text-anchor", "middle").style("font-size", "11px").style("fill", "var(--text-secondary)")
+    .text(b => b.label);
+}
+
+function drawGroupedMini(svg, rows) {
+  const margin = { top: 14, right: 10, bottom: 24, left: 30 };
+  const w = 280 - margin.left - margin.right;
+  const h = 190 - margin.top - margin.bottom;
+  const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+  const x0 = d3.scaleBand().domain(rows.map(r => r.group)).range([0, w]).padding(0.3);
+  const x1 = d3.scaleBand().domain(["2025", "2026"]).range([0, x0.bandwidth()]).padding(0.1);
+  const maxV = d3.max(rows, r => Math.max(r["2025"], r["2026"]));
+  const y = d3.scaleLinear().domain([0, maxV * 1.2]).range([h, 0]);
+  g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(4));
+  const groups = g.selectAll("g.grp").data(rows).join("g")
+    .attr("transform", d => `translate(${x0(d.group)},0)`);
+  groups.each(function(d) {
+    const sel = d3.select(this);
+    [["2025", C2025], ["2026", C2026]].forEach(([season, color]) => {
+      sel.append("rect")
+        .attr("x", x1(season)).attr("width", x1.bandwidth())
+        .attr("y", y(d[season])).attr("height", h - y(d[season]))
+        .attr("rx", 3).attr("fill", color);
+      sel.append("text")
+        .attr("x", x1(season) + x1.bandwidth() / 2).attr("y", y(d[season]) - 5)
+        .attr("text-anchor", "middle").style("font-size", "11px").style("fill", "var(--text-primary)")
+        .text(d[season]);
+    });
+  });
+  g.append("g").attr("transform", `translate(0,${h})`)
+    .selectAll("text.lbl").data(rows).join("text").attr("class", "lbl")
+    .attr("x", d => x0(d.group) + x0.bandwidth() / 2).attr("y", 16)
+    .attr("text-anchor", "middle").style("font-size", "11px").style("fill", "var(--text-secondary)")
+    .text(d => d.group);
+}
+
+/* ---------------- View 3: inside one race ---------------- */
+
+function renderDetail(races) {
+  const sorted = [...races].sort((a, b) => a.season - b.season || a.round - b.round);
+  const select = d3.select("#race-select").html("");
+  select.selectAll("option").data(sorted).join("option")
+    .attr("value", (d, i) => i)
+    .text(d => `${d.season} · Rd ${d.round} · ${d.eventName}`);
+
+  function draw(race) {
+    d3.select("#race-meta").html(
+      `<b>${race.eventName}</b> &mdash; ${race.season}, Round ${race.round}, ${race.raceLaps} laps. ` +
+      `Winner: <b>${race.winner ? race.winner.driver : "?"}</b> (${race.winner ? race.winner.team : ""})`
+    );
+
+    const color = race.season === 2025 ? C2025 : C2026;
+    const byDriver = d3.group(race.driverLaps, d => d.driver);
+    const numDrivers = byDriver.size;
+
+    const margin = { top: 16, right: 46, bottom: 36, left: 34 };
+    const width = 900;
+    const height = Math.max(360, numDrivers * 16 + margin.top + margin.bottom);
+    const innerW = width - margin.left - margin.right;
+    const innerH = height - margin.top - margin.bottom;
+
+    const svgRoot = d3.select("#chart-detail").html("").append("svg")
+      .attr("width", width).attr("height", height);
+    const g = svgRoot.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+    const x = d3.scaleLinear().domain([1, race.raceLaps]).range([0, innerW]);
+    const y = d3.scaleLinear().domain([1, numDrivers]).range([0, innerH]);
+
+    g.append("g").attr("class", "grid")
+      .call(d3.axisLeft(y).ticks(numDrivers).tickSize(-innerW).tickFormat(""))
+      .call(gg => gg.select(".domain").remove());
+
+    g.append("g").attr("class", "axis")
+      .call(d3.axisLeft(y).ticks(numDrivers).tickFormat(d => "P" + d));
+    g.append("g").attr("class", "axis")
+      .attr("transform", `translate(0,${innerH})`)
+      .call(d3.axisBottom(x).ticks(Math.min(10, race.raceLaps)));
+    g.append("text").attr("class", "axis-label")
+      .attr("x", innerW / 2).attr("y", innerH + 32).attr("text-anchor", "middle")
+      .text("Lap");
+
+    const line = d3.line().x(d => x(d.lap)).y(d => y(d.position));
+
+    const driverSel = g.append("g").selectAll("g.driver").data([...byDriver.entries()]).join("g")
+      .attr("class", "driver");
+
+    driverSel.append("path")
+      .attr("class", "pos-line")
+      .attr("d", d => line(d[1].sort((a, b) => a.lap - b.lap)));
+
+    driverSel.append("g").selectAll("circle.close")
+      .data(d => d[1].filter(r => r.closeBehind))
+      .join("circle").attr("class", "close-dot")
+      .attr("cx", r => x(r.lap)).attr("cy", r => y(r.position)).attr("r", 2.2);
+
+    driverSel.append("g").selectAll("circle.pass")
+      .data(d => d[1].filter(r => r.strictPass))
+      .join("circle").attr("class", "pass-dot")
+      .attr("cx", r => x(r.lap)).attr("cy", r => y(r.position)).attr("r", 4)
+      .attr("fill", color)
+      .on("mousemove", (ev, r) => {
+        showTip(lineTip, `<strong>${r.driver}</strong><br>Lap ${r.lap} &middot; moved to P${r.position}`, ev.clientX, ev.clientY);
+      })
+      .on("mouseleave", () => hideTip(lineTip));
+
+    driverSel.append("text")
+      .attr("class", "driver-label")
+      .attr("x", d => x(d3.max(d[1], r => r.lap)) + 6)
+      .attr("y", d => y(d3.max(d[1], r => r.lap, (a, b) => a - b) && [...d[1]].sort((a,b)=>a.lap-b.lap).slice(-1)[0].position))
+      .text(d => d[0]);
+
+    // fix label y using last recorded position cleanly
+    driverSel.select("text.driver-label").each(function(d) {
+      const rows = [...d[1]].sort((a, b) => a.lap - b.lap);
+      const last = rows[rows.length - 1];
+      d3.select(this).attr("x", x(last.lap) + 6).attr("y", y(last.position) + 3);
+    });
+
+    driverSel
+      .on("mouseenter", function() { d3.select(this).select("path").classed("hot", true).raise(); })
+      .on("mouseleave", function() { d3.select(this).select("path").classed("hot", false); });
+  }
+
+  select.on("change", function() {
+    draw(sorted[+this.value]);
+  });
+  draw(sorted[0]);
+}
+</script>
