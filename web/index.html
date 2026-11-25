@@ -182,7 +182,7 @@
   .race-meta b { color: var(--text-primary); }
   .driver-label { font-size: 9px; fill: var(--text-secondary); }
   .driver-label.start { text-anchor: end; }
-  .pos-line { fill: none; stroke-width: 1.6; opacity: 0.6; }
+  .pos-line { fill: none; stroke-width: 1.8; opacity: 0.85; }
   .pos-line.hot { opacity: 1; stroke-width: 2.8; }
   .pass-dot { stroke: var(--surface-1); stroke-width: 2; }
   .close-dot { fill: var(--text-muted); opacity: 0.35; }
@@ -277,6 +277,45 @@ const TEAM_COLORS = {
 };
 const DEFAULT_TEAM_COLOR = "#999999";
 function teamColor(team) { return TEAM_COLORS[team] || DEFAULT_TEAM_COLOR; }
+
+function shade(hex, amt) {
+  const num = parseInt(hex.replace("#", ""), 16);
+  let r = (num >> 16) + Math.round(255 * amt);
+  let g = ((num >> 8) & 0x00FF) + Math.round(255 * amt);
+  let b = (num & 0x0000FF) + Math.round(255 * amt);
+  r = Math.max(Math.min(255, r), 0); g = Math.max(Math.min(255, g), 0); b = Math.max(Math.min(255, b), 0);
+  return "#" + (0x1000000 + r * 0x10000 + g * 0x100 + b).toString(16).slice(1);
+}
+function relLuminance(hex) {
+  const num = parseInt(hex.replace("#", ""), 16);
+  const [r, g, b] = [(num >> 16) & 255, (num >> 8) & 255, num & 255].map(c => {
+    c /= 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function readableText(hex) {
+  let c = hex, guard = 0;
+  while (relLuminance(c) > 0.42 && guard < 12) { c = shade(c, -0.12); guard++; }
+  return c;
+}
+
+/** Per-driver line color: teammates share the team hue but get distinct shades. */
+function buildDriverColors(drivers, teams) {
+  const byTeam = new Map();
+  drivers.forEach(d => {
+    const t = teams[d] || "Unknown";
+    if (!byTeam.has(t)) byTeam.set(t, []);
+    byTeam.get(t).push(d);
+  });
+  const shades = [0, -0.22, 0.22, -0.4];
+  const colors = {};
+  byTeam.forEach((ds, team) => {
+    const base = teamColor(team);
+    [...ds].sort().forEach((d, i) => { colors[d] = shade(base, shades[i % shades.length]); });
+  });
+  return colors;
+}
 
 const barTip = d3.select("#bar-tip");
 const lineTip = d3.select("#line-tip");
@@ -597,6 +636,7 @@ function renderDetail(races) {
     const teams = race.driverTeams || {};
     const byDriver = d3.group(race.driverLaps, d => d.driver);
     const numDrivers = byDriver.size;
+    const driverColors = buildDriverColors([...byDriver.keys()], teams);
 
     const usedTeams = [...new Set([...byDriver.keys()].map(d => teams[d]).filter(Boolean))].sort();
     const legend = d3.select("#team-legend").html("");
@@ -639,7 +679,7 @@ function renderDetail(races) {
 
     driverSel.append("path")
       .attr("class", "pos-line")
-      .attr("stroke", d => teamColor(teams[d[0]]))
+      .attr("stroke", d => driverColors[d[0]])
       .attr("d", d => line(d[1].sort((a, b) => a.lap - b.lap)));
 
     driverSel.append("g").selectAll("circle.close")
@@ -662,12 +702,15 @@ function renderDetail(races) {
       const first = rows[0];
       const last = rows[rows.length - 1];
       const sel = d3.select(this);
+      const labelColor = readableText(driverColors[d[0]]);
       sel.append("text")
         .attr("class", "driver-label end")
+        .attr("fill", labelColor)
         .attr("x", x(last.lap) + 6).attr("y", y(last.position) + 3)
         .text(d[0]);
       sel.append("text")
         .attr("class", "driver-label start")
+        .attr("fill", labelColor)
         .attr("x", x(first.lap) - 42).attr("y", y(first.position) + 3)
         .text(d[0]);
     });
