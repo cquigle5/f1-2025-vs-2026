@@ -257,6 +257,14 @@ def compute_pass_counts_and_lap_data(session):
     }
 
 
+def driver_teams(session):
+    """Map abbreviation -> team name for every driver in the session."""
+    teams = {}
+    for _, row in session.results.iterrows():
+        teams[row["Abbreviation"]] = row["TeamName"]
+    return teams
+
+
 def summarize_results(session):
     results = session.results.sort_values("Position")
     podium = []
@@ -287,6 +295,7 @@ def process_race(year, round_number, event_name, location, country, event_date):
             log(f"     SKIPPED ({event_name} {year}): no lap data available")
             return None
         winner, podium = summarize_results(session)
+        teams = driver_teams(session)
     except Exception as e:
         log(f"     SKIPPED ({event_name} {year}): failed to process: {e}")
         return None
@@ -300,6 +309,7 @@ def process_race(year, round_number, event_name, location, country, event_date):
         "date": str(event_date),
         "winner": winner,
         "podium": podium,
+        "driverTeams": teams,
         **pass_data,
     }
     log(

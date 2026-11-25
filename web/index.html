@@ -1,8 +1,14 @@
+<meta charset="UTF-8">
 <title>F1 2025 vs 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Titillium+Web:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
 <style>
   :root {
     color-scheme: light;
+    --font-display: 'Saira Condensed', 'Arial Narrow', sans-serif;
+    --font-body: 'Titillium Web', system-ui, -apple-system, sans-serif;
     --surface-1: #fcfcfb;
     --page: #f9f9f7;
     --text-primary: #0b0b0b;
@@ -21,7 +27,7 @@
     margin: 0;
     background: var(--page);
     color: var(--text-primary);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: var(--font-body);
   }
   header {
     max-width: 1100px;
@@ -29,9 +35,15 @@
     padding: 40px 24px 16px;
   }
   header h1 {
-    font-size: 28px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 36px;
+    text-transform: uppercase;
     margin: 0 0 8px;
     letter-spacing: -0.01em;
+    transform: skew(-4deg);
+    transform-origin: left;
   }
   header p {
     color: var(--text-secondary);
@@ -53,7 +65,12 @@
     margin: 28px 0;
   }
   section.card h2 {
-    font-size: 18px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: 0.01em;
+    font-size: 22px;
     margin: 0 0 4px;
   }
   section.card .takeaway {
@@ -83,9 +100,12 @@
     background: var(--surface-1);
     color: var(--text-secondary);
     font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
     padding: 7px 16px;
     cursor: pointer;
-    font-family: inherit;
+    font-family: var(--font-display);
   }
   .toggle button.active {
     background: var(--text-primary);
@@ -134,15 +154,23 @@
     border-radius: 10px;
     padding: 16px 18px;
   }
-  .lens-cell h3 { font-size: 14px; margin: 0 0 2px; }
+  .lens-cell h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-size: 16px;
+    margin: 0 0 2px;
+  }
   .lens-cell .lens-sub { color: var(--text-muted); font-size: 12px; margin: 0 0 10px; }
   .stat-row { display: flex; gap: 24px; align-items: flex-end; margin-top: 8px; }
   .stat-tile .stat-season { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
-  .stat-tile .stat-value { font-size: 30px; font-weight: 600; }
+  .stat-tile .stat-value { font-family: var(--font-display); font-size: 34px; font-weight: 800; font-style: italic; }
   .stat-tile .stat-caption { font-size: 12px; color: var(--text-muted); margin-top: 2px; max-width: 180px; }
   .footnote { font-size: 11px; color: var(--text-muted); margin-top: 10px; font-style: italic; }
   select {
-    font-family: inherit;
+    font-family: var(--font-body);
+    font-weight: 600;
     font-size: 13px;
     padding: 7px 10px;
     border-radius: 7px;
@@ -153,10 +181,14 @@
   .race-meta { font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; }
   .race-meta b { color: var(--text-primary); }
   .driver-label { font-size: 9px; fill: var(--text-secondary); }
-  .pos-line { fill: none; stroke: var(--text-muted); stroke-width: 1.4; opacity: 0.55; }
-  .pos-line.hot { opacity: 1; stroke-width: 2.4; }
+  .driver-label.start { text-anchor: end; }
+  .pos-line { fill: none; stroke-width: 1.6; opacity: 0.6; }
+  .pos-line.hot { opacity: 1; stroke-width: 2.8; }
   .pass-dot { stroke: var(--surface-1); stroke-width: 2; }
   .close-dot { fill: var(--text-muted); opacity: 0.35; }
+  .team-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 11px; color: var(--text-secondary); margin: 10px 0 2px; }
+  .team-legend .key { display: flex; align-items: center; gap: 5px; }
+  .team-legend .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
   .empty-state { color: var(--text-muted); font-size: 13px; padding: 30px 0; text-align: center; }
   footer {
     max-width: 1100px;
@@ -211,6 +243,7 @@
       <select id="race-select"></select>
     </div>
     <p class="race-meta" id="race-meta"></p>
+    <div class="team-legend" id="team-legend"></div>
     <div id="chart-detail"></div>
   </section>
 
@@ -227,6 +260,23 @@
 const COLOR = { 2025: "var2025", 2026: "var2026" };
 const C2025 = "#15151a";
 const C2026 = "#e10600";
+
+const TEAM_COLORS = {
+  "Ferrari": "#E8002D",
+  "McLaren": "#FF8000",
+  "Mercedes": "#27F4D2",
+  "Red Bull Racing": "#3671C6",
+  "Aston Martin": "#229971",
+  "Alpine": "#FF87BC",
+  "Williams": "#64C4FF",
+  "Racing Bulls": "#6692FF",
+  "Kick Sauber": "#52E252",
+  "Haas F1 Team": "#9C9FA2",
+  "Audi": "#9B1C2E",
+  "Cadillac": "#0C2340",
+};
+const DEFAULT_TEAM_COLOR = "#999999";
+function teamColor(team) { return TEAM_COLORS[team] || DEFAULT_TEAM_COLOR; }
 
 const barTip = d3.select("#bar-tip");
 const lineTip = d3.select("#line-tip");
@@ -544,10 +594,19 @@ function renderDetail(races) {
     );
 
     const color = race.season === 2025 ? C2025 : C2026;
+    const teams = race.driverTeams || {};
     const byDriver = d3.group(race.driverLaps, d => d.driver);
     const numDrivers = byDriver.size;
 
-    const margin = { top: 16, right: 46, bottom: 36, left: 34 };
+    const usedTeams = [...new Set([...byDriver.keys()].map(d => teams[d]).filter(Boolean))].sort();
+    const legend = d3.select("#team-legend").html("");
+    usedTeams.forEach(t => {
+      const key = legend.append("span").attr("class", "key");
+      key.append("span").attr("class", "swatch").style("background", teamColor(t));
+      key.append("span").text(t);
+    });
+
+    const margin = { top: 16, right: 46, bottom: 36, left: 80 };
     const width = 900;
     const height = Math.max(360, numDrivers * 16 + margin.top + margin.bottom);
     const innerW = width - margin.left - margin.right;
@@ -565,7 +624,7 @@ function renderDetail(races) {
       .call(gg => gg.select(".domain").remove());
 
     g.append("g").attr("class", "axis")
-      .call(d3.axisLeft(y).ticks(numDrivers).tickFormat(d => "P" + d));
+      .call(d3.axisLeft(y).ticks(numDrivers).tickFormat(d => "P" + d).tickPadding(2));
     g.append("g").attr("class", "axis")
       .attr("transform", `translate(0,${innerH})`)
       .call(d3.axisBottom(x).ticks(Math.min(10, race.raceLaps)));
@@ -580,6 +639,7 @@ function renderDetail(races) {
 
     driverSel.append("path")
       .attr("class", "pos-line")
+      .attr("stroke", d => teamColor(teams[d[0]]))
       .attr("d", d => line(d[1].sort((a, b) => a.lap - b.lap)));
 
     driverSel.append("g").selectAll("circle.close")
@@ -597,17 +657,19 @@ function renderDetail(races) {
       })
       .on("mouseleave", () => hideTip(lineTip));
 
-    driverSel.append("text")
-      .attr("class", "driver-label")
-      .attr("x", d => x(d3.max(d[1], r => r.lap)) + 6)
-      .attr("y", d => y(d3.max(d[1], r => r.lap, (a, b) => a - b) && [...d[1]].sort((a,b)=>a.lap-b.lap).slice(-1)[0].position))
-      .text(d => d[0]);
-
-    // fix label y using last recorded position cleanly
-    driverSel.select("text.driver-label").each(function(d) {
+    driverSel.each(function(d) {
       const rows = [...d[1]].sort((a, b) => a.lap - b.lap);
+      const first = rows[0];
       const last = rows[rows.length - 1];
-      d3.select(this).attr("x", x(last.lap) + 6).attr("y", y(last.position) + 3);
+      const sel = d3.select(this);
+      sel.append("text")
+        .attr("class", "driver-label end")
+        .attr("x", x(last.lap) + 6).attr("y", y(last.position) + 3)
+        .text(d[0]);
+      sel.append("text")
+        .attr("class", "driver-label start")
+        .attr("x", x(first.lap) - 42).attr("y", y(first.position) + 3)
+        .text(d[0]);
     });
 
     driverSel
