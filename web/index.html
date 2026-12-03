@@ -493,14 +493,14 @@ function badgeTextColor(bg) {
 }
 
 /** A team-colored pill label (rect + text), anchored so it grows away from x. */
-function appendDriverBadge(parent, anchorX, anchorY, label, bg, side) {
+function appendDriverBadge(parent, anchorX, anchorY, label, bg, side, retired) {
   const g = parent.append("g").attr("class", "driver-badge");
   const text = g.append("text")
     .attr("class", "driver-badge-text")
     .attr("text-anchor", "middle")
     .attr("dominant-baseline", "central")
     .attr("fill", badgeTextColor(bg))
-    .text(label);
+    .text(retired ? `${label} OUT` : label);
   const bbox = text.node().getBBox();
   const padX = 6, padY = 3;
   const halfW = bbox.width / 2 + padX;
@@ -508,7 +508,12 @@ function appendDriverBadge(parent, anchorX, anchorY, label, bg, side) {
   g.insert("rect", "text")
     .attr("x", bbox.x - padX).attr("y", bbox.y - padY)
     .attr("width", bbox.width + padX * 2).attr("height", bbox.height + padY * 2)
-    .attr("rx", 4).attr("fill", bg);
+    .attr("rx", 4).attr("fill", bg)
+    .attr("stroke", retired ? "var(--text-primary)" : "none")
+    .attr("stroke-width", retired ? 1.5 : 0)
+    .attr("stroke-dasharray", retired ? "3,2" : null)
+    .attr("opacity", retired ? 0.75 : 1);
+  if (retired) text.attr("opacity", 0.85);
   const cx = side === "right" ? anchorX + halfW : anchorX - halfW;
   g.attr("transform", `translate(${cx},${anchorY})`);
 }
@@ -1186,10 +1191,31 @@ function renderDetail(races) {
       const rows = [...d[1]].sort((a, b) => a.lap - b.lap);
       const first = rows[0];
       const last = rows[rows.length - 1];
+      const retired = last.lap < race.raceLaps;
       const sel = d3.select(this);
       const bg = driverColors[d[0]];
-      appendDriverBadge(sel, x(last.lap) + 8, y(last.position), d[0], bg, "right");
-      appendDriverBadge(sel, x(first.lap) - 10, y(first.position), d[0], bg, "left");
+      if (retired) {
+        sel.append("circle")
+          .attr("cx", x(last.lap)).attr("cy", y(last.position)).attr("r", 9)
+          .attr("fill", "transparent").attr("stroke", "none")
+          .style("cursor", "help")
+          .on("mousemove", (ev) => showTip(lineTip, `<strong>${d[0]}</strong> retired after lap ${last.lap}`, ev.clientX, ev.clientY))
+          .on("mouseleave", () => hideTip(lineTip));
+        sel.append("circle")
+          .attr("cx", x(last.lap)).attr("cy", y(last.position)).attr("r", 5)
+          .attr("fill", "none").attr("stroke", "var(--text-primary)").attr("stroke-width", 2)
+          .style("pointer-events", "none");
+        sel.append("line")
+          .attr("x1", x(last.lap) - 5).attr("y1", y(last.position) - 5)
+          .attr("x2", x(last.lap) + 5).attr("y2", y(last.position) + 5)
+          .attr("stroke", "var(--text-primary)").attr("stroke-width", 1.5);
+        sel.append("line")
+          .attr("x1", x(last.lap) - 5).attr("y1", y(last.position) + 5)
+          .attr("x2", x(last.lap) + 5).attr("y2", y(last.position) - 5)
+          .attr("stroke", "var(--text-primary)").attr("stroke-width", 1.5);
+      }
+      appendDriverBadge(sel, x(last.lap) + 8, y(last.position), d[0], bg, "right", retired);
+      appendDriverBadge(sel, x(first.lap) - 10, y(first.position), d[0], bg, "left", false);
     });
 
     driverSel
