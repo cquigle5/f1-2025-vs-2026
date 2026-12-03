@@ -9,20 +9,20 @@
 <script src="eras.js"></script>
 <style>
   :root {
-    color-scheme: light;
+    color-scheme: dark;
     --font-display: 'Saira Condensed', 'Arial Narrow', sans-serif;
     --font-body: 'Titillium Web', system-ui, -apple-system, sans-serif;
-    --surface-1: #fcfcfb;
-    --page: #f9f9f7;
-    --text-primary: #0b0b0b;
-    --text-secondary: #52514e;
-    --text-muted: #898781;
-    --gridline: #e1e0d9;
-    --baseline: #c3c2b7;
-    --border: rgba(11,11,11,0.10);
-    --c2025: #15151a;      /* 2025: near-black */
+    --page: #303037;
+    --surface-1: #38383f;
+    --text-primary: #f5f5f2;
+    --text-secondary: #c9c8c3;
+    --text-muted: #94939a;
+    --gridline: #48484f;
+    --baseline: #5a5a62;
+    --border: rgba(255,255,255,0.12);
+    --c2025: #f5f5f2;      /* 2025: white (was black -- invisible on a dark page) */
     --c2026: #e10600;      /* 2026: F1 red */
-    --c2025-soft: rgba(21,21,26,0.35);
+    --c2025-soft: rgba(245,245,242,0.35);
     --c2026-soft: rgba(225,6,0,0.35);
   }
   * { box-sizing: border-box; }
@@ -33,7 +33,7 @@
     font-family: var(--font-body);
   }
   header {
-    max-width: 1100px;
+    max-width: 1600px;
     margin: 0 auto;
     padding: 40px 24px 16px;
   }
@@ -51,12 +51,12 @@
   header p {
     color: var(--text-secondary);
     font-size: 15px;
-    max-width: 720px;
+    max-width: 900px;
     line-height: 1.5;
     margin: 0;
   }
   main {
-    max-width: 1100px;
+    max-width: 1600px;
     margin: 0 auto;
     padding: 8px 24px 80px;
   }
@@ -112,7 +112,7 @@
   }
   .toggle button.active {
     background: var(--text-primary);
-    color: #fff;
+    color: var(--page);
   }
   .toolbar {
     display: flex;
@@ -129,8 +129,8 @@
   .bar-tip, .line-tip {
     position: fixed;
     pointer-events: none;
-    background: var(--text-primary);
-    color: #fff;
+    background: #15151a;
+    color: #f5f5f2;
     font-size: 12px;
     padding: 7px 10px;
     border-radius: 6px;
@@ -166,7 +166,8 @@
     margin: 0 0 2px;
   }
   .lens-cell .lens-sub { color: var(--text-muted); font-size: 12px; margin: 0 0 10px; }
-  .stat-row { display: flex; gap: 24px; align-items: flex-end; margin-top: 8px; }
+  .stat-row { display: flex; gap: 24px; align-items: flex-start; margin-top: 8px; }
+  .stat-tile { flex: 1 1 200px; }
   .stat-tile .stat-season { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
   .stat-tile .stat-value { font-family: var(--font-display); font-size: 34px; font-weight: 800; font-style: italic; }
   .stat-tile .stat-caption { font-size: 12px; color: var(--text-muted); margin-top: 2px; max-width: 180px; }
@@ -183,9 +184,8 @@
   }
   .race-meta { font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; }
   .race-meta b { color: var(--text-primary); }
-  .driver-label { font-size: 9px; fill: var(--text-secondary); }
-  .driver-label.start { text-anchor: end; }
-  .pos-line { fill: none; stroke-width: 1.8; opacity: 0.85; }
+  .driver-badge-text { font-size: 11px; font-weight: 700; font-family: var(--font-display); letter-spacing: 0.02em; }
+  .pos-line { fill: none; stroke-width: 2; opacity: 0.9; }
   .pos-line.hot { opacity: 1; stroke-width: 2.8; }
   .pass-dot { stroke: var(--surface-1); stroke-width: 2; }
   .close-dot { fill: var(--text-muted); opacity: 0.35; }
@@ -208,8 +208,8 @@
     left: 0;
     top: 100%;
     margin-top: 6px;
-    background: var(--text-primary);
-    color: #fff;
+    background: #15151a;
+    color: #f5f5f2;
     font-family: var(--font-body);
     font-size: 12px;
     font-weight: 400;
@@ -221,7 +221,7 @@
     box-shadow: 0 6px 18px rgba(0,0,0,0.2);
   }
   footer {
-    max-width: 1100px;
+    max-width: 1600px;
     margin: 0 auto;
     padding: 0 24px 60px;
     color: var(--text-muted);
@@ -239,29 +239,6 @@
     .reveal { opacity: 1; transform: none; transition: none; }
   }
 
-  .annotation {
-    display: flex;
-    gap: 8px;
-    align-items: flex-start;
-    background: rgba(225,6,0,0.06);
-    border: 1px solid rgba(225,6,0,0.18);
-    border-radius: 8px;
-    padding: 10px 12px;
-    font-size: 13px;
-    color: var(--text-secondary);
-    margin-top: 14px;
-  }
-  .annotation .pin {
-    flex: none;
-    width: 18px; height: 18px;
-    border-radius: 50%;
-    background: var(--c2026);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    display: flex; align-items: center; justify-content: center;
-  }
-
   /* ---------------- history timeline ---------------- */
   #history-chart { overflow-x: auto; padding-bottom: 6px; margin-bottom: 18px; }
   .era-track {
@@ -273,13 +250,13 @@
   }
   .era-card {
     scroll-snap-align: start;
-    flex: 0 0 220px;
+    flex: 0 0 240px;
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 14px 16px 16px;
     background: var(--surface-1);
   }
-  .era-car { width: 100%; height: auto; color: var(--text-secondary); margin-bottom: 6px; }
+  .era-car { width: 100%; height: auto; display: block; margin-bottom: 6px; }
   .era-card .era-year {
     font-family: var(--font-display);
     font-weight: 800;
@@ -348,7 +325,7 @@
     color: var(--text-primary);
     cursor: pointer;
   }
-  .referee-buttons button:hover { background: var(--text-primary); color: #fff; }
+  .referee-buttons button:hover { background: var(--text-primary); color: var(--page); }
   .referee-buttons button:disabled { opacity: 0.4; cursor: default; }
   .referee-verdict { font-size: 13px; padding: 10px 12px; border-radius: 8px; background: var(--gridline); margin-bottom: 10px; min-height: 20px; }
   .referee-verdict.correct { background: rgba(34,153,113,0.15); }
@@ -409,18 +386,17 @@
       <span class="key" style="color:var(--text-muted)">Lighter bars = circuit raced in only one season</span>
     </div>
     <div id="chart-toggle"></div>
-    <div class="annotation"><span class="pin">!</span><span>Press Strict &mdash; watch the tallest bars shrink the most. Those are the races where <span class="term" data-def="A stop at the team's garage during a race to change tires or fix the car, which costs time on track.">pit stops</span> and the <span class="term" data-def="A car sent out to slow the whole field to a controlled pace after a serious incident, bunching the cars back up.">safety car</span> were doing most of the work.</span></div>
+    <p class="footnote">Press Strict and watch the tallest bars shrink the most &mdash; those are the races where <span class="term" data-def="A stop at the team's garage during a race to change tires or fix the car, which costs time on track.">pit stops</span> and the <span class="term" data-def="A car sent out to slow the whole field to a controlled pace after a serious incident, bunching the cars back up.">safety car</span> were doing most of the work.</p>
   </section>
 
   <section class="card reveal" id="view-lenses">
     <h2>Four lenses on the same question</h2>
-    <p class="takeaway">Same two seasons, four different measurements &mdash; paired circuits only, unless noted.</p>
+    <p class="takeaway">Same two seasons, four different measurements &mdash; paired circuits only, unless noted. No season wins all four: 2025 edges ahead on passing, closeness, and suspense; 2026's real edge is spreading wins across more different drivers.</p>
     <div class="lenses-grid" id="lenses-grid"></div>
-    <div class="annotation"><span class="pin">!</span><span>No season wins all four. 2025 edges ahead on passing, closeness, and suspense &mdash; 2026's one clear win here is spreading wins across more different drivers.</span></div>
   </section>
 
   <section class="card reveal" id="view-referee">
-    <h2>You're the referee</h2>
+    <h2>You be the judge</h2>
     <p class="takeaway">Ten real position changes from this data. For each one, decide: real overtake, or doesn't count?</p>
     <div id="referee-game"></div>
   </section>
@@ -447,7 +423,7 @@
 
 <script>
 const COLOR = { 2025: "var2025", 2026: "var2026" };
-const C2025 = "#15151a";
+const C2025 = "#f5f5f2";
 const C2026 = "#e10600";
 
 const TEAM_COLORS = {
@@ -487,6 +463,39 @@ function readableText(hex) {
   let c = hex, guard = 0;
   while (relLuminance(c) > 0.42 && guard < 12) { c = shade(c, -0.12); guard++; }
   return c;
+}
+
+/** Lighten a color enough to read as a thin line against the dark page background. */
+function ensureVisibleOnDark(hex) {
+  let c = hex, guard = 0;
+  while (relLuminance(c) < 0.18 && guard < 12) { c = shade(c, 0.12); guard++; }
+  return c;
+}
+
+/** Badge text color: black on light fills, white on dark fills. */
+function badgeTextColor(bg) {
+  return relLuminance(bg) > 0.42 ? "#15151a" : "#f5f5f2";
+}
+
+/** A team-colored pill label (rect + text), anchored so it grows away from x. */
+function appendDriverBadge(parent, anchorX, anchorY, label, bg, side) {
+  const g = parent.append("g").attr("class", "driver-badge");
+  const text = g.append("text")
+    .attr("class", "driver-badge-text")
+    .attr("text-anchor", "middle")
+    .attr("dominant-baseline", "central")
+    .attr("fill", badgeTextColor(bg))
+    .text(label);
+  const bbox = text.node().getBBox();
+  const padX = 6, padY = 3;
+  const halfW = bbox.width / 2 + padX;
+  const halfH = bbox.height / 2 + padY;
+  g.insert("rect", "text")
+    .attr("x", bbox.x - padX).attr("y", bbox.y - padY)
+    .attr("width", bbox.width + padX * 2).attr("height", bbox.height + padY * 2)
+    .attr("rx", 4).attr("fill", bg);
+  const cx = side === "right" ? anchorX + halfW : anchorX - halfW;
+  g.attr("transform", `translate(${cx},${anchorY})`);
 }
 
 /** Per-driver line color: teammates share the team hue but get distinct shades. */
@@ -581,7 +590,7 @@ function renderHistory(history) {
   const track = d3.select("#era-track").html("");
   ERAS.forEach(era => {
     const card = track.append("div").attr("class", "era-card");
-    card.append("div").html(carSilhouette(era.car, "currentColor"));
+    card.append("img").attr("class", "era-car").attr("src", "img/f1-car-silhouette.png").attr("alt", "");
     card.append("div").attr("class", "era-year").text(era.label);
     card.append("h4").text(era.title);
     card.append("p").text(era.text);
@@ -684,12 +693,12 @@ function renderReferee(races, examples) {
 
   function drawSnippet(ex, race) {
     svgWrap.html("");
-    const width = 420, height = 150, margin = { top: 10, right: 50, bottom: 24, left: 30 };
+    const width = 900, height = 170, margin = { top: 10, right: 60, bottom: 24, left: 30 };
     const innerW = width - margin.left - margin.right, innerH = height - margin.top - margin.bottom;
     const svg = svgWrap.append("svg")
       .attr("viewBox", `0 0 ${width} ${height}`)
       .attr("preserveAspectRatio", "xMinYMid meet")
-      .style("width", "100%").style("max-width", width + "px").style("height", "auto").style("display", "block");
+      .style("width", "100%").style("height", "auto").style("display", "block");
     const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
     const lapsFor = d => race.driverLaps.filter(r => r.driver === d && r.lap >= ex.windowStart && r.lap <= ex.windowEnd).sort((a, b) => a.lap - b.lap);
@@ -1047,7 +1056,7 @@ function renderDetail(races) {
       key.append("span").text(t);
     });
 
-    const margin = { top: 16, right: 46, bottom: 36, left: 80 };
+    const margin = { top: 16, right: 72, bottom: 36, left: 100 };
     const width = 900;
     const height = Math.max(360, numDrivers * 16 + margin.top + margin.bottom);
     const innerW = width - margin.left - margin.right;
@@ -1080,7 +1089,7 @@ function renderDetail(races) {
 
     driverSel.append("path")
       .attr("class", "pos-line")
-      .attr("stroke", d => driverColors[d[0]])
+      .attr("stroke", d => ensureVisibleOnDark(driverColors[d[0]]))
       .attr("d", d => line(d[1].sort((a, b) => a.lap - b.lap)));
 
     driverSel.append("g").selectAll("circle.close")
@@ -1103,17 +1112,9 @@ function renderDetail(races) {
       const first = rows[0];
       const last = rows[rows.length - 1];
       const sel = d3.select(this);
-      const labelColor = readableText(driverColors[d[0]]);
-      sel.append("text")
-        .attr("class", "driver-label end")
-        .attr("fill", labelColor)
-        .attr("x", x(last.lap) + 6).attr("y", y(last.position) + 3)
-        .text(d[0]);
-      sel.append("text")
-        .attr("class", "driver-label start")
-        .attr("fill", labelColor)
-        .attr("x", x(first.lap) - 42).attr("y", y(first.position) + 3)
-        .text(d[0]);
+      const bg = driverColors[d[0]];
+      appendDriverBadge(sel, x(last.lap) + 8, y(last.position), d[0], bg, "right");
+      appendDriverBadge(sel, x(first.lap) - 10, y(first.position), d[0], bg, "left");
     });
 
     driverSel
