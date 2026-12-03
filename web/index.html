@@ -186,7 +186,7 @@
   }
   .race-meta { font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; }
   .race-meta b { color: var(--text-primary); }
-  .driver-badge-text { font-size: 11px; font-weight: 700; font-family: var(--font-display); letter-spacing: 0.02em; }
+  .driver-badge-text { font-size: 13px; font-weight: 700; font-family: var(--font-display); letter-spacing: 0.02em; }
   .pos-line { fill: none; stroke-width: 2; opacity: 0.9; }
   .pos-line.hot { opacity: 1; stroke-width: 2.8; }
   .pass-dot { stroke: var(--surface-1); stroke-width: 2; }
@@ -1137,13 +1137,14 @@ function renderDetail(races) {
     });
 
     const margin = { top: 16, right: 72, bottom: 36, left: 100 };
-    const width = 900;
-    const height = Math.max(360, numDrivers * 16 + margin.top + margin.bottom);
+    const width = 1500;
+    const height = Math.max(440, numDrivers * 26 + margin.top + margin.bottom);
     const innerW = width - margin.left - margin.right;
     const innerH = height - margin.top - margin.bottom;
 
     const svgRoot = d3.select("#chart-detail").html("").append("svg")
-      .attr("width", width).attr("height", height);
+      .attr("viewBox", `0 0 ${width} ${height}`)
+      .style("width", "100%").style("height", "auto").style("display", "block");
     const g = svgRoot.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
     const x = d3.scaleLinear().domain([1, race.raceLaps]).range([0, innerW]);
@@ -1153,13 +1154,14 @@ function renderDetail(races) {
       .call(d3.axisLeft(y).ticks(numDrivers).tickSize(-innerW).tickFormat(""))
       .call(gg => gg.select(".domain").remove());
 
-    g.append("g").attr("class", "axis")
+    g.append("g").attr("class", "axis").style("font-size", "13px")
       .call(d3.axisLeft(y).ticks(numDrivers).tickFormat(d => "P" + d).tickPadding(2));
-    g.append("g").attr("class", "axis")
+    g.append("g").attr("class", "axis").style("font-size", "13px")
       .attr("transform", `translate(0,${innerH})`)
       .call(d3.axisBottom(x).ticks(Math.min(10, race.raceLaps)));
     g.append("text").attr("class", "axis-label")
-      .attr("x", innerW / 2).attr("y", innerH + 32).attr("text-anchor", "middle")
+      .attr("x", innerW / 2).attr("y", innerH + 34).attr("text-anchor", "middle")
+      .style("font-size", "13px")
       .text("Lap");
 
     const line = d3.line().x(d => x(d.lap)).y(d => y(d.position));
@@ -1175,12 +1177,12 @@ function renderDetail(races) {
     driverSel.append("g").selectAll("circle.close")
       .data(d => d[1].filter(r => r.closeBehind))
       .join("circle").attr("class", "close-dot")
-      .attr("cx", r => x(r.lap)).attr("cy", r => y(r.position)).attr("r", 2.2);
+      .attr("cx", r => x(r.lap)).attr("cy", r => y(r.position)).attr("r", 3);
 
     driverSel.append("g").selectAll("circle.pass")
       .data(d => d[1].filter(r => r.strictPass))
       .join("circle").attr("class", "pass-dot")
-      .attr("cx", r => x(r.lap)).attr("cy", r => y(r.position)).attr("r", 4)
+      .attr("cx", r => x(r.lap)).attr("cy", r => y(r.position)).attr("r", 5.5)
       .attr("fill", color)
       .on("mousemove", (ev, r) => {
         showTip(lineTip, `<strong>${r.driver}</strong><br>Lap ${r.lap} &middot; moved to P${r.position}`, ev.clientX, ev.clientY);
@@ -1196,22 +1198,22 @@ function renderDetail(races) {
       const bg = driverColors[d[0]];
       if (retired) {
         sel.append("circle")
-          .attr("cx", x(last.lap)).attr("cy", y(last.position)).attr("r", 9)
+          .attr("cx", x(last.lap)).attr("cy", y(last.position)).attr("r", 12)
           .attr("fill", "transparent").attr("stroke", "none")
           .style("cursor", "help")
           .on("mousemove", (ev) => showTip(lineTip, `<strong>${d[0]}</strong> retired after lap ${last.lap}`, ev.clientX, ev.clientY))
           .on("mouseleave", () => hideTip(lineTip));
         sel.append("circle")
-          .attr("cx", x(last.lap)).attr("cy", y(last.position)).attr("r", 5)
+          .attr("cx", x(last.lap)).attr("cy", y(last.position)).attr("r", 7)
           .attr("fill", "none").attr("stroke", "var(--text-primary)").attr("stroke-width", 2)
           .style("pointer-events", "none");
         sel.append("line")
-          .attr("x1", x(last.lap) - 5).attr("y1", y(last.position) - 5)
-          .attr("x2", x(last.lap) + 5).attr("y2", y(last.position) + 5)
+          .attr("x1", x(last.lap) - 7).attr("y1", y(last.position) - 7)
+          .attr("x2", x(last.lap) + 7).attr("y2", y(last.position) + 7)
           .attr("stroke", "var(--text-primary)").attr("stroke-width", 1.5);
         sel.append("line")
-          .attr("x1", x(last.lap) - 5).attr("y1", y(last.position) + 5)
-          .attr("x2", x(last.lap) + 5).attr("y2", y(last.position) - 5)
+          .attr("x1", x(last.lap) - 7).attr("y1", y(last.position) + 7)
+          .attr("x2", x(last.lap) + 7).attr("y2", y(last.position) - 7)
           .attr("stroke", "var(--text-primary)").attr("stroke-width", 1.5);
       }
       appendDriverBadge(sel, x(last.lap) + 8, y(last.position), d[0], bg, "right", retired);
