@@ -131,7 +131,17 @@ def driver_final_status(session):
     return status
 
 
-def compute_pass_counts_and_lap_data(session):
+def grid_positions(session):
+    """Map abbreviation -> starting grid position, as a baseline for lap 1."""
+    grid = {}
+    for _, row in session.results.iterrows():
+        gp = row.get("GridPosition")
+        if pd.notna(gp):
+            grid[row["Abbreviation"]] = int(gp)
+    return grid
+
+
+def compute_pass_counts_and_lap_data(session, grid=None):
     laps = session.laps.copy()
     if laps.empty:
         return None
@@ -159,16 +169,28 @@ def compute_pass_counts_and_lap_data(session):
         lap_rows = laps[laps["LapNumber"] == lap_num]
         by_lap[lap_num] = lap_rows.set_index("Driver")
 
+    # Lap 0 = starting grid, so lap-1 position changes can be measured too
+    # (they always count toward "loose" and are always excluded from "strict").
+    if grid:
+        by_lap[0] = pd.DataFrame(
+            {
+                "Position": pd.Series(grid, dtype="float64"),
+                "pitted": False,
+                "is_sc_vsc": False,
+            }
+        )
+
     loose_count = 0
     strict_count = 0
     close_lap_count = 0
     driver_lap_records = []  # for the lap-by-lap chart
+    pass_events = []  # for the referee mini-game: every loose-counted position gain
     strict_pass_laps = {d: set() for d in drivers}
     close_behind_laps = {d: set() for d in drivers}
 
     for lap_num in range(1, max_lap + 1):
         cur = by_lap.get(lap_num)
-        prev = by_lap.get(lap_num - 1) if lap_num > 1 else None
+        prev = by_lap.get(lap_num - 1)
 
         if cur is None or cur.empty:
             continue
@@ -230,6 +252,41 @@ def compute_pass_counts_and_lap_data(session):
                     strict_count += gain
                     strict_pass_laps[drv].add(lap_num)
 
+                # record one representative event for the referee mini-game:
+                # the rival whose position this driver now occupies
+                primary_rival_rows = prev[prev["Position"] == int(pos_cur)]
+                primary_rival = primary_rival_rows.index[0] if not primary_rival_rows.empty else None
+
+                reason = None
+                if exclude:
+                    if lap_num == 1:
+                        reason = "lap1"
+                    elif not finished_map.get(drv, True) or (
+                        primary_rival and not finished_map.get(primary_rival, True)
+                    ):
+                        reason = "retired"
+                    elif bool(cur.loc[drv, "pitted"]) or bool(prev.loc[drv, "pitted"]) or (
+                        primary_rival in cur.index
+                        and (bool(cur.loc[primary_rival, "pitted"]) or bool(prev.loc[primary_rival, "pitted"]))
+                    ):
+                        reason = "pit"
+                    elif bool(cur.loc[drv, "is_sc_vsc"]) or bool(prev.loc[drv, "is_sc_vsc"]):
+                        reason = "safety_car"
+                    else:
+                        reason = "other"
+
+                pass_events.append(
+                    {
+                        "lap": lap_num,
+                        "driver": drv,
+                        "rival": primary_rival,
+                        "positionsGained": gain,
+                        "positionAfter": int(pos_cur),
+                        "strict": not exclude,
+                        "reason": reason,
+                    }
+                )
+
         # record per-driver lap data for the lap chart
         for drv in cur.index:
             pos = cur.loc[drv, "Position"]
@@ -254,6 +311,7 @@ def compute_pass_counts_and_lap_data(session):
         "closeLaps": int(close_lap_count),
         "raceLaps": max_lap,
         "driverLaps": driver_lap_records,
+        "passEvents": pass_events,
     }
 
 
@@ -290,7 +348,7 @@ def process_race(year, round_number, event_name, location, country, event_date):
         return None
 
     try:
-        pass_data = compute_pass_counts_and_lap_data(session)
+        pass_data = compute_pass_counts_and_lap_data(session, grid=grid_positions(session))
         if pass_data is None:
             log(f"     SKIPPED ({event_name} {year}): no lap data available")
             return None

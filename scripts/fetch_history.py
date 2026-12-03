@@ -1,0 +1,200 @@
+"""
+Historical overtakes-per-race pipeline, for the regulation-era timeline.
+
+Two sources, kept visually distinct because their counting methods differ:
+  - 2011-2018: published figures (de Groote, 2021), dry races only. Hardcoded.
+  - 2022-2026: this project's own strict-count pipeline via FastF1, dry races
+    only, to match methodology as closely as possible.
+2019-2021 is left as a gap (not computed).
+
+2022-2024 full season data loads from FastF1 without any F1 account login.
+2025-2026 lap/timing data is already in data/races.json from fetch_races.py;
+this script only needs their weather data (to flag wet races), which DOES
+require the F1 account login (env vars F1_USERNAME / F1_PASSWORD) -- see
+fetch_races.py for why.
+
+Run:
+    python scripts/fetch_history.py              # both parts
+    python scripts/fetch_history.py --skip-2025-2026   # just 2022-2024 (no login needed)
+"""
+
+import argparse
+import json
+from pathlib import Path
+
+import fastf1
+import pandas as pd
+
+from fetch_races import (
+    CACHE_DIR,
+    LOCATION_ALIASES,
+    compute_pass_counts_and_lap_data,
+)
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = ROOT / "data"
+
+fastf1.Cache.enable_cache(str(CACHE_DIR))
+
+# Published figures, dry races only (de Groote, 2021).
+HISTORICAL_OVERTAKES = {
+    2011: 59.1,
+    2012: 53.6,
+    2013: 52.0,
+    2014: 43.6,
+    2015: 30.2,
+    2016: 52.2,
+    2017: 24.4,
+    2018: 32.2,
+}
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def is_wet_session(session) -> bool:
+    """True if any weather sample during the race recorded rainfall."""
+    wd = session.weather_data
+    if wd is None or wd.empty or "Rainfall" not in wd.columns:
+        return False
+    return bool(wd["Rainfall"].astype(bool).any())
+
+
+def season_average_strict_dry(year, through_event_name_substr=None):
+    """Average strict pass count per race for a season, dry races only."""
+    schedule = fastf1.get_event_schedule(year)
+    races = schedule[schedule["RoundNumber"] > 0].copy().sort_values("RoundNumber")
+    races["Location"] = races["Location"].replace(LOCATION_ALIASES)
+
+    if through_event_name_substr:
+        mask = races["EventName"].str.contains(through_event_name_substr, case=False, na=False)
+        if mask.any():
+            cutoff = races.loc[mask, "RoundNumber"].iloc[0]
+            races = races[races["RoundNumber"] <= cutoff]
+
+    strict_counts = []
+    wet_skipped = []
+    failed = []
+
+    for _, row in races.iterrows():
+        rnd, name = row["RoundNumber"], row["EventName"]
+        log(f"  -> {year} round {rnd}: {name} ...")
+        try:
+            session = fastf1.get_session(year, int(rnd), "R")
+            session.load(laps=True, telemetry=False, weather=True, messages=False)
+        except Exception as e:
+            log(f"     SKIPPED (failed to load): {e}")
+            failed.append(f"{year} {name}")
+            continue
+
+        try:
+            if is_wet_session(session):
+                log("     SKIPPED (wet race)")
+                wet_skipped.append(f"{year} {name}")
+                continue
+            pass_data = compute_pass_counts_and_lap_data(session)
+            if pass_data is None:
+                failed.append(f"{year} {name}")
+                continue
+            strict_counts.append(pass_data["strictPassCount"])
+            log(f"     OK: strict={pass_data['strictPassCount']}")
+        except Exception as e:
+            log(f"     SKIPPED (failed to process): {e}")
+            failed.append(f"{year} {name}")
+
+    avg = sum(strict_counts) / len(strict_counts) if strict_counts else None
+    return avg, len(strict_counts), wet_skipped, failed
+
+
+def season_average_strict_dry_from_existing(year, races_json):
+    """For 2025/2026: reuse races.json's strictPassCount, only fetch weather."""
+    races = [r for r in races_json["races"] if r["season"] == year]
+    strict_counts = []
+    wet_skipped = []
+    failed = []
+
+    for r in races:
+        log(f"  -> {year} round {r['round']}: {r['eventName']} (weather only) ...")
+        try:
+            session = fastf1.get_session(year, r["round"], "R")
+            session.load(laps=False, telemetry=False, weather=True, messages=False)
+        except Exception as e:
+            log(f"     SKIPPED (weather fetch failed): {e}")
+            failed.append(f"{year} {r['eventName']}")
+            continue
+
+        if is_wet_session(session):
+            log("     SKIPPED (wet race)")
+            wet_skipped.append(f"{year} {r['eventName']}")
+            continue
+        strict_counts.append(r["strictPassCount"])
+        log(f"     OK: strict={r['strictPassCount']}")
+
+    avg = sum(strict_counts) / len(strict_counts) if strict_counts else None
+    return avg, len(strict_counts), wet_skipped, failed
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--skip-2025-2026", action="store_true",
+                         help="skip the weather-only pass for 2025/2026 (needs F1 login)")
+    args = parser.parse_args()
+
+    computed = {}
+    notes = []
+
+    for year in (2022, 2023, 2024):
+        log(f"\n=== Season {year} (full fetch, no login needed) ===")
+        avg, n, wet, failed = season_average_strict_dry(year)
+        computed[year] = avg
+        log(f"{year}: {n} dry races averaged, {len(wet)} wet skipped, {len(failed)} failed")
+        if wet:
+            notes.append(f"{year}: skipped wet races - {', '.join(wet)}")
+        if failed:
+            notes.append(f"{year}: failed to load - {', '.join(failed)}")
+
+    if not args.skip_2025_2026:
+        races_path = DATA_DIR / "races.json"
+        with open(races_path, encoding="utf-8") as f:
+            races_json = json.load(f)
+
+        for year in (2025, 2026):
+            log(f"\n=== Season {year} (weather-only, needs F1 login) ===")
+            avg, n, wet, failed = season_average_strict_dry_from_existing(year, races_json)
+            computed[year] = avg
+            log(f"{year}: {n} dry races averaged, {len(wet)} wet skipped, {len(failed)} failed")
+            if wet:
+                notes.append(f"{year}: skipped wet races - {', '.join(wet)}")
+            if failed:
+                notes.append(f"{year}: failed to load weather - {', '.join(failed)}")
+    else:
+        log("\nSkipping 2025/2026 weather pass (--skip-2025-2026).")
+
+    output = {
+        "source": {
+            "2011-2018": "de Groote (2021), dry races only, published figures",
+            "2022-2026": "this project's strict-pass pipeline (FastF1), dry races only",
+            "2019-2021": "not available",
+        },
+        "overtakesPerRace": {
+            **{str(y): v for y, v in HISTORICAL_OVERTAKES.items()},
+            "2019": None, "2020": None, "2021": None,
+            **{str(y): v for y, v in computed.items()},
+        },
+        "notes": notes,
+    }
+
+    out_path = DATA_DIR / "history.json"
+    with open(out_path, "w") as f:
+        json.dump(output, f, indent=2)
+    log(f"\nWrote {out_path}")
+    log(json.dumps(output["overtakesPerRace"], indent=2))
+    if notes:
+        log("\nNotes:")
+        for n in notes:
+            log(f"  - {n}")
+
+
+if __name__ == "__main__":
+    main()

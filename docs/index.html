@@ -4,6 +4,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Titillium+Web:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="glossary.js"></script>
+<script src="eras.js"></script>
 <style>
   :root {
     color-scheme: light;
@@ -190,6 +192,33 @@
   .team-legend .key { display: flex; align-items: center; gap: 5px; }
   .team-legend .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
   .empty-state { color: var(--text-muted); font-size: 13px; padding: 30px 0; text-align: center; }
+  .term {
+    border-bottom: 1.5px dotted var(--text-muted);
+    cursor: help;
+    position: relative;
+  }
+  .term:hover, .term:focus {
+    outline: none;
+    border-bottom-color: var(--text-primary);
+  }
+  .term:hover::after, .term:focus::after {
+    content: attr(data-def);
+    position: absolute;
+    left: 0;
+    top: 100%;
+    margin-top: 6px;
+    background: var(--text-primary);
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.45;
+    padding: 9px 11px;
+    border-radius: 7px;
+    width: 230px;
+    z-index: 30;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+  }
   footer {
     max-width: 1100px;
     margin: 0 auto;
@@ -201,17 +230,168 @@
     .lenses-grid { grid-template-columns: 1fr; }
     .toolbar { align-items: flex-start; }
   }
+
+  /* ---------------- scroll-reveal ---------------- */
+  .reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s ease, transform 0.6s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { opacity: 1; transform: none; transition: none; }
+  }
+
+  .annotation {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    background: rgba(225,6,0,0.06);
+    border: 1px solid rgba(225,6,0,0.18);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-top: 14px;
+  }
+  .annotation .pin {
+    flex: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--c2026);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ---------------- history timeline ---------------- */
+  #history-chart { overflow-x: auto; padding-bottom: 6px; margin-bottom: 18px; }
+  .era-track {
+    display: flex;
+    gap: 16px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    padding: 4px 4px 14px;
+  }
+  .era-card {
+    scroll-snap-align: start;
+    flex: 0 0 220px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px 16px;
+    background: var(--surface-1);
+  }
+  .era-car { width: 100%; height: auto; color: var(--text-secondary); margin-bottom: 6px; }
+  .era-card .era-year {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 22px;
+    color: var(--c2026);
+  }
+  .era-card h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 14px;
+    margin: 2px 0 6px;
+  }
+  .era-card p { font-size: 12.5px; color: var(--text-secondary); line-height: 1.5; margin: 0; }
+  .history-source-legend { display: flex; gap: 18px; font-size: 12px; color: var(--text-secondary); margin: 6px 0 2px; }
+  .history-source-legend .key { display: flex; align-items: center; gap: 6px; }
+  .history-source-legend .swatch-line { width: 16px; height: 0; border-top: 2px solid var(--text-secondary); }
+  .history-source-legend .swatch-line.dashed { border-top-style: dashed; }
+
+  /* ---------------- headline claim ---------------- */
+  .claim-counter {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin: 10px 0 6px;
+  }
+  .claim-number {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 56px;
+    font-variant-numeric: tabular-nums;
+  }
+  .claim-arrow { font-size: 28px; color: var(--text-muted); }
+  .claim-label { font-size: 14px; color: var(--text-secondary); }
+  .claim-pct {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-style: italic;
+    font-size: 20px;
+    color: var(--c2026);
+  }
+
+  /* ---------------- referee game ---------------- */
+  .referee-panel {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    background: var(--surface-1);
+  }
+  .referee-caption { font-size: 14px; margin: 10px 0 14px; }
+  .referee-caption b { font-family: var(--font-display); }
+  .referee-buttons { display: flex; gap: 10px; margin-bottom: 14px; }
+  .referee-buttons button {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-size: 13px;
+    padding: 10px 18px;
+    border-radius: 7px;
+    border: 1.5px solid var(--text-primary);
+    background: var(--surface-1);
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+  .referee-buttons button:hover { background: var(--text-primary); color: #fff; }
+  .referee-buttons button:disabled { opacity: 0.4; cursor: default; }
+  .referee-verdict { font-size: 13px; padding: 10px 12px; border-radius: 8px; background: var(--gridline); margin-bottom: 10px; min-height: 20px; }
+  .referee-verdict.correct { background: rgba(34,153,113,0.15); }
+  .referee-verdict.wrong { background: rgba(225,6,0,0.1); }
+  .referee-progress { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+  .referee-score-row { display: flex; gap: 28px; margin-top: 16px; flex-wrap: wrap; }
+  .referee-score { font-size: 13px; color: var(--text-secondary); }
+  .referee-score b { font-family: var(--font-display); font-size: 20px; font-style: italic; color: var(--text-primary); }
+  .referee-next { margin-top: 6px; }
 </style>
 
 <header>
   <h1>Did F1's 2026 rules actually fix the racing?</h1>
-  <p>2025 vs. 2026, race by race. The answer depends on what you measure &mdash; raw position
-     changes tell a different story than overtakes that survive a stricter definition.</p>
+  <p>2025 vs. 2026, race by race. Scroll on &mdash; the answer depends on what you measure,
+     starting with nearly seventy years of rule changes before either season even began.</p>
 </header>
 
 <main>
 
-  <section class="card" id="view-toggle">
+  <section class="card reveal" id="view-history">
+    <h2>Five eras, one moving target</h2>
+    <p class="takeaway">Every rule era changed the car &mdash; and the overtaking numbers below use two different counting methods, so treat the trend as a rough shape, not a precise line.</p>
+    <div id="history-chart"></div>
+    <div class="history-source-legend">
+      <span class="key"><span class="swatch-line dashed"></span>2011&ndash;2018: published figures (de Groote, 2021)</span>
+      <span class="key"><span class="swatch-line"></span>2022&ndash;2026: this project's strict-pass count</span>
+    </div>
+    <p class="footnote">Dry races only, both sources. 2019&ndash;2021 is left blank &mdash; not computed for this project.</p>
+    <div class="era-track" id="era-track"></div>
+  </section>
+
+  <section class="card reveal" id="view-claim">
+    <h2 id="claim-headline">The simplest possible count</h2>
+    <div class="claim-counter">
+      <span class="claim-number" id="claim-from">&ndash;</span>
+      <span class="claim-arrow">&rarr;</span>
+      <span class="claim-number" id="claim-to">&ndash;</span>
+      <span class="claim-label">loose overtakes, first three races of each season</span>
+    </div>
+    <div class="claim-pct" id="claim-pct"></div>
+    <p class="takeaway">Count every lap-to-lap position change, no questions asked, and 2026 is only modestly up on 2025. Scroll on to see how that number moves once the definition gets stricter.</p>
+  </section>
+
+  <section class="card reveal" id="view-toggle">
     <div class="toolbar">
       <div>
         <h2 id="toggle-headline">Loading…</h2>
@@ -228,17 +408,25 @@
       <span class="key" style="color:var(--text-muted)">Lighter bars = circuit raced in only one season</span>
     </div>
     <div id="chart-toggle"></div>
+    <div class="annotation"><span class="pin">!</span><span>Press Strict &mdash; watch the tallest bars shrink the most. Those are the races where <span class="term" data-def="A stop at the team's garage during a race to change tires or fix the car, which costs time on track.">pit stops</span> and the <span class="term" data-def="A car sent out to slow the whole field to a controlled pace after a serious incident, bunching the cars back up.">safety car</span> were doing most of the work.</span></div>
   </section>
 
-  <section class="card" id="view-lenses">
+  <section class="card reveal" id="view-lenses">
     <h2>Four lenses on the same question</h2>
     <p class="takeaway">Same two seasons, four different measurements &mdash; paired circuits only, unless noted.</p>
     <div class="lenses-grid" id="lenses-grid"></div>
+    <div class="annotation"><span class="pin">!</span><span>No season wins all four. 2026 passes more and crowns more winners; 2025 kept its title race alive to the very end.</span></div>
   </section>
 
-  <section class="card" id="view-detail">
+  <section class="card reveal" id="view-referee">
+    <h2>You're the referee</h2>
+    <p class="takeaway">Ten real position changes from this data. For each one, decide: real overtake, or doesn't count?</p>
+    <div id="referee-game"></div>
+  </section>
+
+  <section class="card reveal" id="view-detail">
     <h2>Inside one race</h2>
-    <p class="takeaway">Lap-by-lap track position. Dots mark overtakes that survive the strict definition.</p>
+    <p class="takeaway">Lap-by-lap track position, colored by team. Dots mark overtakes that survive the strict definition.</p>
     <div class="toolbar">
       <select id="race-select"></select>
     </div>
@@ -325,9 +513,13 @@ function showTip(sel, html, x, y) {
 }
 function hideTip(sel) { sel.style("opacity", 0); }
 
-d3.json("data/races.json").then(data => {
+Promise.all([
+  d3.json("data/races.json"),
+  d3.json("data/history.json").catch(() => null),
+  d3.json("data/referee_examples.json").catch(() => null),
+]).then(([data, history, refereeExamples]) => {
   if (!data) return;
-  init(data);
+  init(data, history, refereeExamples);
 }).catch(err => {
   d3.select("#chart-toggle").html(
     `<p class="empty-state">Could not load data/races.json (${err}). ` +
@@ -335,7 +527,7 @@ d3.json("data/races.json").then(data => {
   );
 });
 
-function init(data) {
+function init(data, history, refereeExamples) {
   const races = data.races;
   const pairing = data.pairing;
 
@@ -354,9 +546,214 @@ function init(data) {
     ...pairing.unpaired2026.map(loc => byLocation.get(loc)[2026]).filter(Boolean),
   ];
 
+  renderHistory(history);
+  renderClaim(races);
   renderToggleChart(paired, unpaired);
   renderLenses(races, paired);
+  renderReferee(races, refereeExamples);
   renderDetail(races);
+
+  wrapGlossaryTerms(document.body);
+  setupScrollReveal();
+}
+
+function setupScrollReveal() {
+  const sections = document.querySelectorAll(".reveal");
+  if (!("IntersectionObserver" in window)) {
+    sections.forEach(s => s.classList.add("visible"));
+    return;
+  }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add("visible");
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12, rootMargin: "0px 0px -60px 0px" });
+  sections.forEach(s => io.observe(s));
+}
+
+/* ---------------- History timeline ---------------- */
+
+function renderHistory(history) {
+  const track = d3.select("#era-track").html("");
+  ERAS.forEach(era => {
+    const card = track.append("div").attr("class", "era-card");
+    card.append("div").html(carSilhouette(era.car, "currentColor"));
+    card.append("div").attr("class", "era-year").text(era.label);
+    card.append("h4").text(era.title);
+    card.append("p").text(era.text);
+  });
+
+  const container = d3.select("#history-chart").html("");
+  if (!history || !history.overtakesPerRace) {
+    container.html(`<p class="empty-state">Historical overtakes-per-race data not yet generated &mdash;
+      run <code>scripts/fetch_history.py</code> (see README).</p>`);
+    return;
+  }
+
+  const rows = Object.entries(history.overtakesPerRace)
+    .map(([year, value]) => ({ year: +year, value }))
+    .sort((a, b) => a.year - b.year);
+  const published = rows.filter(r => r.year <= 2018);
+  const computed = rows.filter(r => r.year >= 2022 && r.value != null);
+
+  const margin = { top: 14, right: 20, bottom: 26, left: 40 };
+  const width = 760, height = 200;
+  const innerW = width - margin.left - margin.right;
+  const innerH = height - margin.top - margin.bottom;
+  const svg = container.append("svg").attr("width", width).attr("height", height);
+  const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+  const x = d3.scaleLinear().domain([2011, 2026]).range([0, innerW]);
+  const allVals = rows.filter(r => r.value != null).map(r => r.value);
+  const y = d3.scaleLinear().domain([0, d3.max(allVals) * 1.15]).range([innerH, 0]);
+
+  g.append("g").attr("class", "grid")
+    .call(d3.axisLeft(y).ticks(4).tickSize(-innerW).tickFormat(""))
+    .call(gg => gg.select(".domain").remove());
+  g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(4));
+  g.append("g").attr("class", "axis").attr("transform", `translate(0,${innerH})`)
+    .call(d3.axisBottom(x).ticks(8).tickFormat(d3.format("d")));
+
+  const line = d3.line().x(d => x(d.year)).y(d => y(d.value));
+  g.append("path").datum(published).attr("d", line)
+    .attr("fill", "none").attr("stroke", "var(--text-secondary)")
+    .attr("stroke-width", 2).attr("stroke-dasharray", "5,4");
+  g.append("path").datum(computed).attr("d", line)
+    .attr("fill", "none").attr("stroke", "var(--text-primary)").attr("stroke-width", 2.2);
+
+  [...published, ...computed].forEach(d => {
+    g.append("circle").attr("cx", x(d.year)).attr("cy", y(d.value)).attr("r", 3.5)
+      .attr("fill", d.year <= 2018 ? "var(--text-secondary)" : "var(--text-primary)")
+      .on("mousemove", (ev) => showTip(barTip, `<strong>${d.year}</strong><br>${d.value.toFixed(1)} overtakes/race (dry races)`, ev.clientX, ev.clientY))
+      .on("mouseleave", () => hideTip(barTip));
+  });
+}
+
+/* ---------------- Headline claim ---------------- */
+
+function renderClaim(races) {
+  const firstN = (season, n) => races.filter(r => r.season === season).sort((a, b) => a.round - b.round).slice(0, n);
+  const r2025 = firstN(2025, 3), r2026 = firstN(2026, 3);
+  const sum2025 = d3.sum(r2025, r => r.loosePassCount);
+  const sum2026 = d3.sum(r2026, r => r.loosePassCount);
+  const pct = sum2025 > 0 ? Math.round(((sum2026 - sum2025) / sum2025) * 100) : null;
+
+  d3.select("#claim-from").text(sum2025);
+  d3.select("#claim-to").text(sum2026);
+  if (pct != null) {
+    const sign = pct >= 0 ? "+" : "";
+    d3.select("#claim-pct").text(`overtakes ${sign}${pct}% — first three races, loose count`);
+  }
+}
+
+/* ---------------- Referee mini-game ---------------- */
+
+function renderReferee(races, examples) {
+  const root = d3.select("#referee-game").html("");
+  if (!examples || !examples.length) {
+    root.html(`<p class="empty-state">Referee examples not generated &mdash; run
+      <code>scripts/build_referee_examples.py</code>.</p>`);
+    return;
+  }
+
+  const byKey = new Map(races.map(r => [`${r.season}-${r.round}`, r]));
+  let idx = 0;
+  let playerStrict = 0;
+
+  const panel = root.append("div").attr("class", "referee-panel");
+  const progress = panel.append("div").attr("class", "referee-progress");
+  const svgWrap = panel.append("div");
+  const caption = panel.append("div").attr("class", "referee-caption");
+  const buttons = panel.append("div").attr("class", "referee-buttons");
+  const btnReal = buttons.append("button").text("Real overtake");
+  const btnNo = buttons.append("button").text("Doesn't count");
+  const verdict = panel.append("div").attr("class", "referee-verdict");
+  const scoreRow = panel.append("div").attr("class", "referee-score-row").style("display", "none");
+
+  const REASON_TEXT = {
+    lap1: "It happened on the opening lap, in the first-lap shuffle.",
+    pit: "One of the two cars had just pitted in or out.",
+    safety_car: "It happened under safety car or VSC, not real racing pace.",
+    retired: "One of the two drivers later retired from the race.",
+    other: "Excluded for another reason in the strict count.",
+  };
+
+  function drawSnippet(ex, race) {
+    svgWrap.html("");
+    const width = 420, height = 150, margin = { top: 10, right: 50, bottom: 24, left: 30 };
+    const innerW = width - margin.left - margin.right, innerH = height - margin.top - margin.bottom;
+    const svg = svgWrap.append("svg").attr("width", width).attr("height", height);
+    const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+    const lapsFor = d => race.driverLaps.filter(r => r.driver === d && r.lap >= ex.windowStart && r.lap <= ex.windowEnd).sort((a, b) => a.lap - b.lap);
+    const driverRows = lapsFor(ex.driver), rivalRows = lapsFor(ex.rival);
+    const allPos = [...driverRows, ...rivalRows].map(r => r.position);
+    const x = d3.scaleLinear().domain([ex.windowStart, ex.windowEnd]).range([0, innerW]);
+    const y = d3.scaleLinear().domain([d3.min(allPos) - 1, d3.max(allPos) + 1]).range([0, innerH]);
+    const line = d3.line().x(d => x(d.lap)).y(d => y(d.position));
+
+    g.append("g").attr("class", "axis").attr("transform", `translate(0,${innerH})`)
+      .call(d3.axisBottom(x).ticks(ex.windowEnd - ex.windowStart).tickFormat(d3.format("d")));
+
+    [[driverRows, C2026, ex.driver], [rivalRows, "var(--text-muted)", ex.rival]].forEach(([rows, color, label]) => {
+      g.append("path").datum(rows).attr("d", line).attr("fill", "none").attr("stroke", color).attr("stroke-width", 2.4);
+      const last = rows[rows.length - 1];
+      if (last) g.append("text").attr("x", x(last.lap) + 6).attr("y", y(last.position) + 4)
+        .attr("fill", color === C2026 ? readableText(color) : "var(--text-secondary)")
+        .style("font-size", "12px").style("font-weight", "700").text(label);
+    });
+  }
+
+  function showExample() {
+    const ex = examples[idx];
+    const race = byKey.get(`${ex.season}-${ex.round}`);
+    progress.text(`Case ${idx + 1} of ${examples.length}`);
+    verdict.text("").attr("class", "referee-verdict");
+    btnReal.attr("disabled", null);
+    btnNo.attr("disabled", null);
+    if (!race) { caption.text("Race data unavailable for this example."); return; }
+    drawSnippet(ex, race);
+    caption.html(`<b>${ex.driver}</b> moves ahead of <b>${ex.rival}</b> on lap ${ex.lap}, into P${ex.positionAfter}, in the ${ex.eventName} (${ex.season}).`);
+  }
+
+  function answer(guessReal) {
+    const ex = examples[idx];
+    const correct = guessReal === ex.strict;
+    if (ex.strict) playerStrict += guessReal ? 1 : 0;
+    verdict
+      .attr("class", "referee-verdict " + (correct ? "correct" : "wrong"))
+      .html(
+        (correct ? "Correct. " : "Not quite. ") +
+        (ex.strict ? "The strict count says this was a real overtake." : `The strict count excludes this: ${REASON_TEXT[ex.reason] || "it doesn't count."}`)
+      );
+    btnReal.attr("disabled", true);
+    btnNo.attr("disabled", true);
+    idx += 1;
+    if (idx < examples.length) {
+      setTimeout(showExample, 1600);
+    } else {
+      setTimeout(showFinal, 1600);
+    }
+  }
+
+  function showFinal() {
+    svgWrap.html("");
+    caption.text("");
+    buttons.style("display", "none");
+    progress.text("Done");
+    const strictTotal = examples.filter(e => e.strict).length;
+    verdict.attr("class", "referee-verdict")
+      .html(`You called ${playerStrict} of these ${strictTotal} real passes "real overtake" &mdash; ` +
+            `the same kind of judgment call that makes loose and strict counts disagree across the whole season.`);
+    scoreRow.style("display", "flex");
+  }
+
+  btnReal.on("click", () => answer(true));
+  btnNo.on("click", () => answer(false));
+  showExample();
 }
 
 /* ---------------- View 1: definition toggle ---------------- */
