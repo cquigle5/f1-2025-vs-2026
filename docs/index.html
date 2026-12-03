@@ -439,7 +439,7 @@
 </main>
 
 <footer>
-  Data via FastF1. Prototype checkpoint &mdash; see repo notes for data caveats and what's unfinished.
+  Data via FastF1. Strict pass counts exclude lap 1, pit in/out laps, safety car / VSC periods, and any driver who later retired.
 </footer>
 
 <div class="bar-tip" id="bar-tip"></div>
@@ -524,7 +524,7 @@ Promise.all([
 }).catch(err => {
   d3.select("#chart-toggle").html(
     `<p class="empty-state">Could not load data/races.json (${err}). ` +
-    `Run the pipeline first, and serve this page over HTTP (see README).</p>`
+    `Run <code>scripts/fetch_races.py</code> first, and serve this page over HTTP rather than opening the file directly.</p>`
   );
 });
 
@@ -590,7 +590,7 @@ function renderHistory(history) {
   const container = d3.select("#history-chart").html("");
   if (!history || !history.overtakesPerRace) {
     container.html(`<p class="empty-state">Historical overtakes-per-race data not yet generated &mdash;
-      run <code>scripts/fetch_history.py</code> (see README).</p>`);
+      run <code>scripts/fetch_history.py</code> to generate it.</p>`);
     return;
   }
 
