@@ -53,9 +53,14 @@ def log(msg):
     print(msg, flush=True)
 
 
-def is_wet_session(session) -> bool:
-    """True if any weather sample during the race recorded rainfall."""
-    wd = session.weather_data
+def is_wet_session(session):
+    """True/False if any weather sample during the race recorded rainfall,
+    or None if weather data couldn't be loaded at all (e.g. the F1 account
+    sign-in failed for just that request) -- distinct from "not wet"."""
+    try:
+        wd = session.weather_data
+    except Exception:
+        return None
     if wd is None or wd.empty or "Rainfall" not in wd.columns:
         return False
     return bool(wd["Rainfall"].astype(bool).any())
@@ -75,6 +80,7 @@ def season_average_strict_dry(year, through_event_name_substr=None):
 
     strict_counts = []
     wet_skipped = []
+    unknown_weather = []
     failed = []
 
     for _, row in races.iterrows():
@@ -89,10 +95,14 @@ def season_average_strict_dry(year, through_event_name_substr=None):
             continue
 
         try:
-            if is_wet_session(session):
+            wet = is_wet_session(session)
+            if wet is True:
                 log("     SKIPPED (wet race)")
                 wet_skipped.append(f"{year} {name}")
                 continue
+            if wet is None:
+                log("     WARNING: weather unknown (assuming dry)")
+                unknown_weather.append(f"{year} {name}")
             pass_data = compute_pass_counts_and_lap_data(session)
             if pass_data is None:
                 failed.append(f"{year} {name}")
@@ -104,7 +114,7 @@ def season_average_strict_dry(year, through_event_name_substr=None):
             failed.append(f"{year} {name}")
 
     avg = sum(strict_counts) / len(strict_counts) if strict_counts else None
-    return avg, len(strict_counts), wet_skipped, failed
+    return avg, len(strict_counts), wet_skipped, failed, unknown_weather
 
 
 def season_average_strict_dry_from_existing(year, races_json):
@@ -112,6 +122,7 @@ def season_average_strict_dry_from_existing(year, races_json):
     races = [r for r in races_json["races"] if r["season"] == year]
     strict_counts = []
     wet_skipped = []
+    unknown_weather = []
     failed = []
 
     for r in races:
@@ -124,15 +135,19 @@ def season_average_strict_dry_from_existing(year, races_json):
             failed.append(f"{year} {r['eventName']}")
             continue
 
-        if is_wet_session(session):
+        wet = is_wet_session(session)
+        if wet is True:
             log("     SKIPPED (wet race)")
             wet_skipped.append(f"{year} {r['eventName']}")
             continue
+        if wet is None:
+            log("     WARNING: weather unknown (assuming dry)")
+            unknown_weather.append(f"{year} {r['eventName']}")
         strict_counts.append(r["strictPassCount"])
         log(f"     OK: strict={r['strictPassCount']}")
 
     avg = sum(strict_counts) / len(strict_counts) if strict_counts else None
-    return avg, len(strict_counts), wet_skipped, failed
+    return avg, len(strict_counts), wet_skipped, failed, unknown_weather
 
 
 def main():
@@ -146,11 +161,13 @@ def main():
 
     for year in (2022, 2023, 2024):
         log(f"\n=== Season {year} (full fetch, no login needed) ===")
-        avg, n, wet, failed = season_average_strict_dry(year)
+        avg, n, wet, failed, unknown = season_average_strict_dry(year)
         computed[year] = avg
-        log(f"{year}: {n} dry races averaged, {len(wet)} wet skipped, {len(failed)} failed")
+        log(f"{year}: {n} races averaged, {len(wet)} wet skipped, {len(unknown)} unknown-weather, {len(failed)} failed")
         if wet:
             notes.append(f"{year}: skipped wet races - {', '.join(wet)}")
+        if unknown:
+            notes.append(f"{year}: weather unknown, assumed dry - {', '.join(unknown)}")
         if failed:
             notes.append(f"{year}: failed to load - {', '.join(failed)}")
 
@@ -161,11 +178,13 @@ def main():
 
         for year in (2025, 2026):
             log(f"\n=== Season {year} (weather-only, needs F1 login) ===")
-            avg, n, wet, failed = season_average_strict_dry_from_existing(year, races_json)
+            avg, n, wet, failed, unknown = season_average_strict_dry_from_existing(year, races_json)
             computed[year] = avg
-            log(f"{year}: {n} dry races averaged, {len(wet)} wet skipped, {len(failed)} failed")
+            log(f"{year}: {n} races averaged, {len(wet)} wet skipped, {len(unknown)} unknown-weather, {len(failed)} failed")
             if wet:
                 notes.append(f"{year}: skipped wet races - {', '.join(wet)}")
+            if unknown:
+                notes.append(f"{year}: weather unknown, assumed dry - {', '.join(unknown)}")
             if failed:
                 notes.append(f"{year}: failed to load weather - {', '.join(failed)}")
     else:

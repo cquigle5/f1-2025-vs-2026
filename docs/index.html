@@ -156,6 +156,8 @@
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
   }
   .lens-cell h3 {
     font-family: var(--font-display);
@@ -166,11 +168,11 @@
     margin: 0 0 2px;
   }
   .lens-cell .lens-sub { color: var(--text-muted); font-size: 12px; margin: 0 0 10px; }
-  .stat-row { display: flex; gap: 24px; align-items: flex-start; margin-top: 8px; }
+  .stat-row { display: flex; gap: 36px; align-items: center; margin-top: 8px; flex: 1; }
   .stat-tile { flex: 1 1 200px; }
-  .stat-tile .stat-season { font-size: 12px; color: var(--text-secondary); margin-bottom: 2px; }
-  .stat-tile .stat-value { font-family: var(--font-display); font-size: 34px; font-weight: 800; font-style: italic; }
-  .stat-tile .stat-caption { font-size: 12px; color: var(--text-muted); margin-top: 2px; max-width: 180px; }
+  .stat-tile .stat-season { font-size: 14px; color: var(--text-secondary); margin-bottom: 4px; }
+  .stat-tile .stat-value { font-family: var(--font-display); font-size: 48px; font-weight: 800; font-style: italic; }
+  .stat-tile .stat-caption { font-size: 13px; color: var(--text-muted); margin-top: 6px; max-width: 220px; }
   .footnote { font-size: 11px; color: var(--text-muted); margin-top: 10px; font-style: italic; }
   select {
     font-family: var(--font-body);
@@ -330,7 +332,20 @@
   .referee-verdict { font-size: 13px; padding: 10px 12px; border-radius: 8px; background: var(--gridline); margin-bottom: 10px; min-height: 20px; }
   .referee-verdict.correct { background: rgba(34,153,113,0.15); }
   .referee-verdict.wrong { background: rgba(225,6,0,0.1); }
-  .referee-progress { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+  .referee-progress-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .referee-progress { font-size: 12px; color: var(--text-muted); }
+  .referee-replay {
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  .referee-replay:hover { color: var(--text-primary); border-color: var(--text-primary); }
   .referee-score-row { display: flex; gap: 28px; margin-top: 16px; flex-wrap: wrap; }
   .referee-score { font-size: 13px; color: var(--text-secondary); }
   .referee-score b { font-family: var(--font-display); font-size: 20px; font-style: italic; color: var(--text-primary); }
@@ -609,11 +624,12 @@ function renderHistory(history) {
   const published = rows.filter(r => r.year <= 2018);
   const computed = rows.filter(r => r.year >= 2022 && r.value != null);
 
-  const margin = { top: 14, right: 20, bottom: 26, left: 40 };
-  const width = 760, height = 200;
+  const margin = { top: 20, right: 30, bottom: 36, left: 50 };
+  const width = 1200, height = 340;
   const innerW = width - margin.left - margin.right;
   const innerH = height - margin.top - margin.bottom;
-  const svg = container.append("svg").attr("width", width).attr("height", height);
+  const svg = container.append("svg").attr("viewBox", `0 0 ${width} ${height}`)
+    .style("width", "100%").style("height", "auto").style("display", "block");
   const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
   const x = d3.scaleLinear().domain([2011, 2026]).range([0, innerW]);
@@ -623,19 +639,19 @@ function renderHistory(history) {
   g.append("g").attr("class", "grid")
     .call(d3.axisLeft(y).ticks(4).tickSize(-innerW).tickFormat(""))
     .call(gg => gg.select(".domain").remove());
-  g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(4));
-  g.append("g").attr("class", "axis").attr("transform", `translate(0,${innerH})`)
+  g.append("g").attr("class", "axis").style("font-size", "13px").call(d3.axisLeft(y).ticks(4));
+  g.append("g").attr("class", "axis").style("font-size", "13px").attr("transform", `translate(0,${innerH})`)
     .call(d3.axisBottom(x).ticks(8).tickFormat(d3.format("d")));
 
   const line = d3.line().x(d => x(d.year)).y(d => y(d.value));
   g.append("path").datum(published).attr("d", line)
     .attr("fill", "none").attr("stroke", "var(--text-secondary)")
-    .attr("stroke-width", 2).attr("stroke-dasharray", "5,4");
+    .attr("stroke-width", 2.5).attr("stroke-dasharray", "6,5");
   g.append("path").datum(computed).attr("d", line)
-    .attr("fill", "none").attr("stroke", "var(--text-primary)").attr("stroke-width", 2.2);
+    .attr("fill", "none").attr("stroke", "var(--text-primary)").attr("stroke-width", 3);
 
   [...published, ...computed].forEach(d => {
-    g.append("circle").attr("cx", x(d.year)).attr("cy", y(d.value)).attr("r", 3.5)
+    g.append("circle").attr("cx", x(d.year)).attr("cy", y(d.value)).attr("r", 5)
       .attr("fill", d.year <= 2018 ? "var(--text-secondary)" : "var(--text-primary)")
       .on("mousemove", (ev) => showTip(barTip, `<strong>${d.year}</strong><br>${d.value.toFixed(1)} overtakes/race (dry races)`, ev.clientX, ev.clientY))
       .on("mouseleave", () => hideTip(barTip));
@@ -674,7 +690,9 @@ function renderReferee(races, examples) {
   let playerStrict = 0;
 
   const panel = root.append("div").attr("class", "referee-panel");
-  const progress = panel.append("div").attr("class", "referee-progress");
+  const progressRow = panel.append("div").attr("class", "referee-progress-row");
+  const progress = progressRow.append("div").attr("class", "referee-progress");
+  const replayBtn = progressRow.append("button").attr("class", "referee-replay").text("↻ Replay");
   const svgWrap = panel.append("div");
   const caption = panel.append("div").attr("class", "referee-caption");
   const buttons = panel.append("div").attr("class", "referee-buttons");
@@ -693,7 +711,7 @@ function renderReferee(races, examples) {
 
   function drawSnippet(ex, race) {
     svgWrap.html("");
-    const width = 900, height = 170, margin = { top: 10, right: 60, bottom: 24, left: 30 };
+    const width = 900, height = 220, margin = { top: 16, right: 60, bottom: 30, left: 30 };
     const innerW = width - margin.left - margin.right, innerH = height - margin.top - margin.bottom;
     const svg = svgWrap.append("svg")
       .attr("viewBox", `0 0 ${width} ${height}`)
@@ -711,13 +729,51 @@ function renderReferee(races, examples) {
     g.append("g").attr("class", "axis").attr("transform", `translate(0,${innerH})`)
       .call(d3.axisBottom(x).ticks(ex.windowEnd - ex.windowStart).tickFormat(d3.format("d")));
 
-    [[driverRows, C2026, ex.driver], [rivalRows, "var(--text-muted)", ex.rival]].forEach(([rows, color, label]) => {
-      g.append("path").datum(rows).attr("d", line).attr("fill", "none").attr("stroke", color).attr("stroke-width", 2.4);
+    // faint guide line at the lap where the position change actually happens
+    g.append("line")
+      .attr("x1", x(ex.lap)).attr("x2", x(ex.lap)).attr("y1", 0).attr("y2", innerH)
+      .attr("stroke", "var(--gridline)").attr("stroke-width", 1.5).attr("stroke-dasharray", "4,4");
+
+    const duration = 2200;
+    const series = [[driverRows, C2026, ex.driver], [rivalRows, "var(--text-muted)", ex.rival]];
+
+    series.forEach(([rows, color, label]) => {
+      if (rows.length < 2) return;
+      const path = g.append("path").datum(rows).attr("d", line)
+        .attr("fill", "none").attr("stroke", color).attr("stroke-width", 3);
+      const node = path.node();
+      const len = node.getTotalLength();
+      path.attr("stroke-dasharray", `${len} ${len}`).attr("stroke-dashoffset", len)
+        .transition().duration(duration).ease(d3.easeLinear).attr("stroke-dashoffset", 0);
+
+      const runner = g.append("circle").attr("r", 6).attr("fill", color)
+        .attr("cx", x(rows[0].lap)).attr("cy", y(rows[0].position));
+      runner.transition().duration(duration).ease(d3.easeLinear)
+        .tween("move", () => t => {
+          const p = node.getPointAtLength(t * len);
+          runner.attr("cx", p.x).attr("cy", p.y);
+        });
+
       const last = rows[rows.length - 1];
-      if (last) g.append("text").attr("x", x(last.lap) + 6).attr("y", y(last.position) + 4)
+      g.append("text").attr("x", x(last.lap) + 10).attr("y", y(last.position) + 4)
         .attr("fill", color === C2026 ? readableText(color) : "var(--text-secondary)")
-        .style("font-size", "12px").style("font-weight", "700").text(label);
+        .style("font-size", "14px").style("font-weight", "700")
+        .style("opacity", 0).text(label)
+        .transition().delay(duration * 0.85).duration(duration * 0.15).style("opacity", 1);
     });
+
+    // pulse ring at the event lap once the runners reach it
+    const eventFrac = (ex.lap - ex.windowStart) / (ex.windowEnd - ex.windowStart);
+    const eventRow = driverRows.find(r => r.lap === ex.lap) || driverRows[driverRows.length - 1];
+    if (eventRow) {
+      g.append("circle")
+        .attr("cx", x(eventRow.lap)).attr("cy", y(eventRow.position))
+        .attr("r", 0).attr("fill", "none").attr("stroke", C2026).attr("stroke-width", 2.5)
+        .style("opacity", 0)
+        .transition().delay(duration * eventFrac).duration(500)
+        .attr("r", 16).style("opacity", 1)
+        .transition().duration(400).style("opacity", 0);
+    }
   }
 
   function showExample() {
@@ -766,7 +822,22 @@ function renderReferee(races, examples) {
 
   btnReal.on("click", () => answer(true));
   btnNo.on("click", () => answer(false));
-  showExample();
+  replayBtn.on("click", () => {
+    const ex = examples[idx];
+    const race = byKey.get(`${ex.season}-${ex.round}`);
+    if (race) drawSnippet(ex, race);
+  });
+  // Don't start the animation until the reader actually scrolls to it.
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) { showExample(); io.disconnect(); }
+      });
+    }, { threshold: 0.3 });
+    io.observe(panel.node());
+  } else {
+    showExample();
+  }
 }
 
 /* ---------------- View 1: definition toggle ---------------- */
@@ -947,7 +1018,8 @@ function renderLenses(races, paired) {
   const varietyCell = grid.append("div").attr("class", "lens-cell");
   varietyCell.append("h3").text("Variety");
   varietyCell.append("p").attr("class", "lens-sub").text(`Distinct winners / podium teams, first ${N} races of each season`);
-  const vSvg = varietyCell.append("svg").attr("width", 280).attr("height", 190);
+  const vSvg = varietyCell.append("svg").attr("viewBox", "0 0 640 340")
+    .style("width", "100%").style("height", "auto").style("display", "block");
   drawGroupedMini(vSvg, [
     { group: "Winners", "2025": winners2025, "2026": winners2026 },
     { group: "Podium teams", "2025": teams2025, "2026": teams2026 },
@@ -972,39 +1044,42 @@ function miniBarCell(grid, title, sub, bars) {
   const cell = grid.append("div").attr("class", "lens-cell");
   cell.append("h3").text(title);
   cell.append("p").attr("class", "lens-sub").text(sub);
-  const svg = cell.append("svg").attr("width", 280).attr("height", 190);
-  const margin = { top: 14, right: 10, bottom: 24, left: 34 };
-  const w = 280 - margin.left - margin.right;
-  const h = 190 - margin.top - margin.bottom;
+  const vbW = 640, vbH = 340;
+  const svg = cell.append("svg").attr("viewBox", `0 0 ${vbW} ${vbH}`)
+    .style("width", "100%").style("height", "auto").style("display", "block");
+  const margin = { top: 20, right: 20, bottom: 40, left: 60 };
+  const w = vbW - margin.left - margin.right;
+  const h = vbH - margin.top - margin.bottom;
   const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
   const x = d3.scaleBand().domain(bars.map(b => b.label)).range([0, w]).padding(0.45);
   const y = d3.scaleLinear().domain([0, d3.max(bars, b => b.value) * 1.15]).range([h, 0]);
-  g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(4).tickFormat(d3.format(".1f")));
+  g.append("g").attr("class", "axis").style("font-size", "14px").call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(".1f")));
   g.selectAll("rect").data(bars).join("rect")
     .attr("x", b => x(b.label)).attr("width", x.bandwidth())
     .attr("y", b => y(b.value)).attr("height", b => h - y(b.value))
-    .attr("rx", 4).attr("fill", b => b.color);
+    .attr("rx", 5).attr("fill", b => b.color);
   g.selectAll("text.val").data(bars).join("text").attr("class", "val")
-    .attr("x", b => x(b.label) + x.bandwidth() / 2).attr("y", b => y(b.value) - 6)
-    .attr("text-anchor", "middle").style("font-size", "12px").style("fill", "var(--text-primary)")
+    .attr("x", b => x(b.label) + x.bandwidth() / 2).attr("y", b => y(b.value) - 12)
+    .attr("text-anchor", "middle").style("font-size", "20px").style("font-weight", "700").style("fill", "var(--text-primary)")
     .text(b => b.value.toFixed(1));
   g.append("g").attr("transform", `translate(0,${h})`)
     .selectAll("text.lbl").data(bars).join("text").attr("class", "lbl")
-    .attr("x", b => x(b.label) + x.bandwidth() / 2).attr("y", 16)
-    .attr("text-anchor", "middle").style("font-size", "11px").style("fill", "var(--text-secondary)")
+    .attr("x", b => x(b.label) + x.bandwidth() / 2).attr("y", 28)
+    .attr("text-anchor", "middle").style("font-size", "15px").style("fill", "var(--text-secondary)")
     .text(b => b.label);
 }
 
 function drawGroupedMini(svg, rows) {
-  const margin = { top: 14, right: 10, bottom: 24, left: 30 };
-  const w = 280 - margin.left - margin.right;
-  const h = 190 - margin.top - margin.bottom;
+  const vbW = 640, vbH = 340;
+  const margin = { top: 20, right: 20, bottom: 40, left: 50 };
+  const w = vbW - margin.left - margin.right;
+  const h = vbH - margin.top - margin.bottom;
   const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
   const x0 = d3.scaleBand().domain(rows.map(r => r.group)).range([0, w]).padding(0.3);
   const x1 = d3.scaleBand().domain(["2025", "2026"]).range([0, x0.bandwidth()]).padding(0.1);
   const maxV = d3.max(rows, r => Math.max(r["2025"], r["2026"]));
   const y = d3.scaleLinear().domain([0, maxV * 1.2]).range([h, 0]);
-  g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(4));
+  g.append("g").attr("class", "axis").style("font-size", "14px").call(d3.axisLeft(y).ticks(5));
   const groups = g.selectAll("g.grp").data(rows).join("g")
     .attr("transform", d => `translate(${x0(d.group)},0)`);
   groups.each(function(d) {
@@ -1013,17 +1088,17 @@ function drawGroupedMini(svg, rows) {
       sel.append("rect")
         .attr("x", x1(season)).attr("width", x1.bandwidth())
         .attr("y", y(d[season])).attr("height", h - y(d[season]))
-        .attr("rx", 3).attr("fill", color);
+        .attr("rx", 4).attr("fill", color);
       sel.append("text")
-        .attr("x", x1(season) + x1.bandwidth() / 2).attr("y", y(d[season]) - 5)
-        .attr("text-anchor", "middle").style("font-size", "11px").style("fill", "var(--text-primary)")
+        .attr("x", x1(season) + x1.bandwidth() / 2).attr("y", y(d[season]) - 10)
+        .attr("text-anchor", "middle").style("font-size", "18px").style("font-weight", "700").style("fill", "var(--text-primary)")
         .text(d[season]);
     });
   });
   g.append("g").attr("transform", `translate(0,${h})`)
     .selectAll("text.lbl").data(rows).join("text").attr("class", "lbl")
-    .attr("x", d => x0(d.group) + x0.bandwidth() / 2).attr("y", 16)
-    .attr("text-anchor", "middle").style("font-size", "11px").style("fill", "var(--text-secondary)")
+    .attr("x", d => x0(d.group) + x0.bandwidth() / 2).attr("y", 28)
+    .attr("text-anchor", "middle").style("font-size", "15px").style("fill", "var(--text-secondary)")
     .text(d => d.group);
 }
 
