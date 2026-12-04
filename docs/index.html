@@ -187,8 +187,16 @@
   .race-meta { font-size: 13px; color: var(--text-secondary); margin: 0 0 12px; }
   .race-meta b { color: var(--text-primary); }
   .driver-badge-text { font-size: 13px; font-weight: 700; font-family: var(--font-display); letter-spacing: 0.02em; }
-  .pos-line { fill: none; stroke-width: 2; opacity: 0.9; }
-  .pos-line.hot { opacity: 1; stroke-width: 2.8; }
+  .pos-line { fill: none; stroke-width: 2; opacity: 0.9; transition: opacity 0.15s, stroke-width 0.15s; }
+  .pos-line.hot {
+    opacity: 1;
+    stroke-width: 4;
+    filter: drop-shadow(0 0 2px currentColor) drop-shadow(0 0 8px currentColor);
+  }
+  .pos-line.dimmed { opacity: 0.1; }
+  .driver-badge { transition: opacity 0.15s; }
+  .driver-badge.dimmed { opacity: 0.2; }
+  .close-dot.dimmed, .pass-dot.dimmed { opacity: 0.1; }
   .pass-dot { stroke: var(--surface-1); stroke-width: 2; }
   .close-dot { fill: var(--text-muted); opacity: 0.35; }
   .team-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 11px; color: var(--text-secondary); margin: 10px 0 2px; }
@@ -1172,6 +1180,7 @@ function renderDetail(races) {
     driverSel.append("path")
       .attr("class", "pos-line")
       .attr("stroke", d => ensureVisibleOnDark(driverColors[d[0]]))
+      .style("color", d => ensureVisibleOnDark(driverColors[d[0]]))
       .attr("d", d => line(d[1].sort((a, b) => a.lap - b.lap)));
 
     driverSel.append("g").selectAll("circle.close")
@@ -1221,8 +1230,17 @@ function renderDetail(races) {
     });
 
     driverSel
-      .on("mouseenter", function() { d3.select(this).select("path").classed("hot", true).raise(); })
-      .on("mouseleave", function() { d3.select(this).select("path").classed("hot", false); });
+      .on("mouseenter", function() {
+        driverSel.selectAll(".pos-line, .driver-badge, .close-dot, .pass-dot").classed("dimmed", true);
+        const sel = d3.select(this);
+        sel.selectAll(".pos-line, .driver-badge, .close-dot, .pass-dot").classed("dimmed", false);
+        sel.select(".pos-line").classed("hot", true).raise();
+        sel.selectAll(".driver-badge").raise();
+      })
+      .on("mouseleave", function() {
+        driverSel.selectAll(".pos-line, .driver-badge, .close-dot, .pass-dot").classed("dimmed", false);
+        driverSel.select(".pos-line").classed("hot", false);
+      });
   }
 
   select.on("change", function() {
