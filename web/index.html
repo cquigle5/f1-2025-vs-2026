@@ -1049,7 +1049,7 @@ function renderLenses(races, paired) {
   tile25.append("div").attr("class", "stat-caption").text("Decided at the final round");
   const tile26 = row.append("div").attr("class", "stat-tile");
   tile26.append("div").attr("class", "stat-season").style("color", C2026).text("2026");
-  tile26.append("div").attr("class", "stat-value").text(`19 of ${N}`);
+  tile26.append("div").attr("class", "stat-value").text("19 of 23");
   tile26.append("div").attr("class", "stat-caption").text("Decided at the Mexico City Grand Prix");
 }
 
@@ -1181,6 +1181,13 @@ function renderDetail(races) {
       .attr("class", "pos-line")
       .attr("stroke", d => ensureVisibleOnDark(driverColors[d[0]]))
       .style("color", d => ensureVisibleOnDark(driverColors[d[0]]))
+      .attr("d", d => line(d[1].sort((a, b) => a.lap - b.lap)));
+
+    // invisible, much wider path so the thin visible line is still easy to hover
+    driverSel.append("path")
+      .attr("class", "pos-line-hit")
+      .attr("fill", "none").attr("stroke", "transparent").attr("stroke-width", 16)
+      .attr("pointer-events", "stroke")
       .attr("d", d => line(d[1].sort((a, b) => a.lap - b.lap)));
 
     driverSel.append("g").selectAll("circle.close")
