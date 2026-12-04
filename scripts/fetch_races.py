@@ -1,10 +1,11 @@
 """
 F1 2025 vs 2026 regulation comparison - data pipeline.
 
-Pulls every 2025 Grand Prix and every completed 2026 Grand Prix (through
-Las Vegas), matches races across seasons by circuit location, and computes
-pass counts (loose/strict), close-lap counts, and lap-by-lap position data.
-Writes everything to data/races.json.
+Pulls every 2025 Grand Prix and every completed 2026 Grand Prix so far,
+matches races across seasons by circuit location, and computes pass counts
+(loose/strict), close-lap counts, and lap-by-lap position data. Writes
+everything to data/races.json. Races from the 2026 schedule that haven't
+been run yet simply fail to load and are skipped -- no hardcoded cutoff.
 
 Run modes:
     python scripts/fetch_races.py --test     # 3 races, fast sanity check
@@ -385,7 +386,7 @@ def main():
 
     log("Fetching 2025 and 2026 event schedules...")
     races_2025 = get_season_races(2025)
-    races_2026 = get_season_races(2026, through_event_name_substr="Las Vegas")
+    races_2026 = get_season_races(2026)
 
     paired, unpaired_2025, unpaired_2026 = match_circuits(races_2025, races_2026)
     print_pairing_report(paired, unpaired_2025, unpaired_2026)

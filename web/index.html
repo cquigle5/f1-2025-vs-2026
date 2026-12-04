@@ -409,7 +409,6 @@
       <span class="key" style="color:var(--text-muted)">Lighter bars = circuit raced in only one season</span>
     </div>
     <div id="chart-toggle"></div>
-    <p class="footnote">Press Strict and watch the tallest bars shrink the most &mdash; those are the races where <span class="term" data-def="A stop at the team's garage during a race to change tires or fix the car, which costs time on track.">pit stops</span> and the <span class="term" data-def="A car sent out to slow the whole field to a controlled pace after a serious incident, bunching the cars back up.">safety car</span> were doing most of the work.</p>
   </section>
 
   <section class="card reveal" id="view-lenses">
@@ -873,15 +872,26 @@ function renderToggleChart(paired, unpaired) {
   );
 
   const margin = { top: 10, right: 20, bottom: 70, left: 44 };
-  const barBandW = 46;
+  const minBarBandW = 46;
+  const minPairedW = sorted.length * minBarBandW;
+  const minUnpairedW = unpaired.length * (minBarBandW * 0.6) + 40;
+  const minWidth = margin.left + margin.right + minPairedW + minUnpairedW + 20;
+
+  // Fill the card's full width instead of leaving blank space when there's
+  // room to spare; never go narrower than the minimum (legible) bar width.
+  const containerWidth = document.getElementById("chart-toggle").clientWidth || minWidth;
+  const scaleUp = Math.max(1, containerWidth / minWidth);
+  const barBandW = minBarBandW * scaleUp;
   const pairedW = sorted.length * barBandW;
-  const unpairedW = unpaired.length * (barBandW * 0.6) + 40;
-  const width = margin.left + margin.right + pairedW + unpairedW + 20;
+  const unpairedW = unpaired.length * (barBandW * 0.6) + 40 * scaleUp;
+  const width = margin.left + margin.right + pairedW + unpairedW + 20 * scaleUp;
   const height = 320;
   const innerH = height - margin.top - margin.bottom;
 
   const svg = d3.select("#chart-toggle").html("").append("svg")
-    .attr("width", width).attr("height", height);
+    .attr("viewBox", `0 0 ${width} ${height}`)
+    .attr("preserveAspectRatio", "xMinYMin meet")
+    .style("width", scaleUp > 1 ? "100%" : width + "px").style("height", "auto").style("display", "block");
 
   const maxVal = d3.max([...paired.flatMap(p => [p.r2025.loosePassCount, p.r2026.loosePassCount]),
                           ...unpaired.map(r => r.loosePassCount)]);
@@ -891,7 +901,7 @@ function renderToggleChart(paired, unpaired) {
 
   // gridlines
   g.append("g").attr("class", "grid")
-    .call(d3.axisLeft(y).ticks(5).tickSize(-(pairedW + unpairedW + 20)).tickFormat(""))
+    .call(d3.axisLeft(y).ticks(5).tickSize(-(pairedW + unpairedW + 20 * scaleUp)).tickFormat(""))
     .call(gg => gg.select(".domain").remove());
 
   g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(5));
