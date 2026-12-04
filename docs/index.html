@@ -37,13 +37,26 @@
     margin: 0 auto;
     padding: 40px 24px 16px;
   }
+  header .eyebrow {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 26px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    margin: 0 0 2px;
+    color: var(--text-secondary);
+  }
+  header .eyebrow .y2025 { color: var(--c2025); }
+  header .eyebrow .vs { color: var(--text-muted); font-weight: 700; padding: 0 2px; }
+  header .eyebrow .y2026 { color: var(--c2026); }
   header h1 {
     font-family: var(--font-display);
     font-weight: 800;
     font-style: italic;
-    font-size: 36px;
+    font-size: 40px;
     text-transform: uppercase;
-    margin: 0 0 8px;
+    margin: 0 0 10px;
     letter-spacing: -0.01em;
     transform: skew(-4deg);
     transform-origin: left;
@@ -237,6 +250,14 @@
     color: var(--text-muted);
     font-size: 12px;
   }
+  footer a { color: var(--text-secondary); }
+  footer details { margin-top: 10px; }
+  footer summary { cursor: pointer; color: var(--text-secondary); }
+  footer .credit-list { margin: 8px 0 0; padding: 0; list-style: none; columns: 2; column-gap: 32px; }
+  footer .credit-list li { margin-bottom: 4px; break-inside: avoid; }
+  @media (max-width: 700px) {
+    footer .credit-list { columns: 1; }
+  }
   @media (max-width: 700px) {
     .lenses-grid { grid-template-columns: 1fr; }
     .toolbar { align-items: flex-start; }
@@ -260,13 +281,27 @@
   }
   .era-card {
     scroll-snap-align: start;
-    flex: 0 0 240px;
+    flex: 0 0 300px;
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 14px 16px 16px;
+    padding: 0 0 16px;
     background: var(--surface-1);
+    overflow: hidden;
   }
-  .era-car { width: 100%; height: auto; display: block; margin-bottom: 6px; }
+  .era-photo-wrap { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; background: #222; }
+  .era-car { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .era-credit {
+    position: absolute;
+    right: 6px;
+    bottom: 5px;
+    font-size: 9.5px;
+    color: rgba(255,255,255,0.75);
+    background: rgba(0,0,0,0.45);
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-family: var(--font-body);
+  }
+  .era-card .era-body { padding: 12px 16px 0; }
   .era-card .era-year {
     font-family: var(--font-display);
     font-weight: 800;
@@ -361,15 +396,22 @@
 </style>
 
 <header>
-  <h1>Did F1's 2026 rules actually fix the racing?</h1>
-  <p>2025 vs. 2026, race by race. Scroll on &mdash; the answer depends on what you measure,
-     starting with nearly seventy years of rule changes before either season even began.</p>
+  <p class="eyebrow"><span class="y2025">2025</span><span class="vs">vs.</span><span class="y2026">2026</span></p>
+  <h1>Did regulation changes improve racing?</h1>
+  <p>Scroll on &mdash; the answer depends on what you measure, starting with seventy-five years
+     of rule changes before either season even began.</p>
 </header>
 
 <main>
 
+  <section class="card reveal" id="view-timeline">
+    <h2>Seventy-five years of rule changes</h2>
+    <p class="takeaway">Every few years the rulebook changes, and the cars change with it. Scroll through the biggest shifts in F1 history, then see what they did to overtaking.</p>
+    <div class="era-track" id="era-track"></div>
+  </section>
+
   <section class="card reveal" id="view-history">
-    <h2>Five eras, one moving target</h2>
+    <h2>One moving target</h2>
     <p class="takeaway">Every rule era changed the car &mdash; and the overtaking numbers below use two different counting methods, so treat the trend as a rough shape, not a precise line.</p>
     <div id="history-chart"></div>
     <div class="history-source-legend">
@@ -377,7 +419,6 @@
       <span class="key"><span class="swatch-line"></span>2022&ndash;2026: this project's strict-pass count</span>
     </div>
     <p class="footnote">Dry races only, both sources. 2019&ndash;2021 is left blank &mdash; not computed for this project.</p>
-    <div class="era-track" id="era-track"></div>
   </section>
 
   <section class="card reveal" id="view-claim">
@@ -438,6 +479,23 @@
 
 <footer>
   Data via FastF1. Strict pass counts exclude lap 1, pit in/out laps, safety car / VSC periods, and any driver who later retired.
+  <details>
+    <summary>Photo credits (regulation-era timeline)</summary>
+    <ul class="credit-list">
+      <li>1950 Alfa Romeo 158 &mdash; <a href="https://commons.wikimedia.org/wiki/File:1950_Alfa_Romeo_158_(54834195044).jpg" target="_blank" rel="noopener">David Merrett</a>, CC BY 4.0</li>
+      <li>1961 Ferrari 156 &mdash; <a href="https://commons.wikimedia.org/wiki/File:1961_Ferrari_156_Sharknose_(54833107197).jpg" target="_blank" rel="noopener">David Merrett</a>, CC BY 4.0</li>
+      <li>1970 Lotus 72 &mdash; <a href="https://commons.wikimedia.org/wiki/File:1970_Lotus_72_(54834214593).jpg" target="_blank" rel="noopener">David Merrett</a>, CC BY 4.0</li>
+      <li>1985 McLaren MP4/2B &mdash; <a href="https://commons.wikimedia.org/wiki/File:1985_McLaren_MP4_2B_(54834214658).jpg" target="_blank" rel="noopener">David Merrett</a>, CC BY 4.0</li>
+      <li>1988 McLaren MP4/4 &mdash; <a href="https://commons.wikimedia.org/wiki/File:1988_McLaren_MP4%3F4_(54833962706).jpg" target="_blank" rel="noopener">David Merrett</a>, CC BY 4.0</li>
+      <li>2005 Renault R25 &mdash; <a href="https://commons.wikimedia.org/wiki/File:2005_Renault_R25_(54834195219).jpg" target="_blank" rel="noopener">David Merrett</a>, CC BY 4.0</li>
+      <li>2009 Brawn BGP 001 &mdash; <a href="https://commons.wikimedia.org/wiki/File:2009_Brawn_BGP_001_(54834214713).jpg" target="_blank" rel="noopener">David Merrett</a>, CC BY 4.0</li>
+      <li>2011 Red Bull RB7 &mdash; <a href="https://commons.wikimedia.org/wiki/File:2011_Singapore_GP_-_Vettel.jpg" target="_blank" rel="noopener">Dhonsky357</a>, CC BY 2.0</li>
+      <li>2014 Mercedes F1 W05 &mdash; <a href="https://commons.wikimedia.org/wiki/File:Mercedes_F1_W05_Hybrid_(Lewis_Hamilton).jpg" target="_blank" rel="noopener">nhayashida</a>, CC BY 2.0</li>
+      <li>2017 Ferrari SF70H &mdash; <a href="https://commons.wikimedia.org/wiki/File:Sebastian_Vettel_driving_the_Ferrari_SF70H_(35329684512).jpg" target="_blank" rel="noopener">Pedro Mendes</a>, CC BY 2.0</li>
+      <li>2022 Red Bull RB18 &mdash; <a href="https://commons.wikimedia.org/wiki/File:2022_Red_Bull_RB18_(54833962761).jpg" target="_blank" rel="noopener">David Merrett</a>, CC BY 4.0</li>
+      <li>2026 Alpine A526 &mdash; <a href="https://commons.wikimedia.org/wiki/File:2026_Chinese_GP_-_Alpine_-_Franco_Colapinto_-_Qualifying.jpg" target="_blank" rel="noopener">Liauzh</a>, CC BY 4.0</li>
+    </ul>
+  </details>
 </footer>
 
 <div class="bar-tip" id="bar-tip"></div>
@@ -617,10 +675,13 @@ function renderHistory(history) {
   const track = d3.select("#era-track").html("");
   ERAS.forEach(era => {
     const card = track.append("div").attr("class", "era-card");
-    card.append("img").attr("class", "era-car").attr("src", "img/f1-car-silhouette.png").attr("alt", "");
-    card.append("div").attr("class", "era-year").text(era.label);
-    card.append("h4").text(era.title);
-    card.append("p").text(era.text);
+    const photo = card.append("div").attr("class", "era-photo-wrap");
+    photo.append("img").attr("class", "era-car").attr("src", era.img).attr("alt", `${era.label} ${era.title}`);
+    photo.append("span").attr("class", "era-credit").text(`Photo: ${era.credit}`);
+    const body = card.append("div").attr("class", "era-body");
+    body.append("div").attr("class", "era-year").text(era.label);
+    body.append("h4").text(era.title);
+    body.append("p").text(era.text);
   });
 
   const container = d3.select("#history-chart").html("");
