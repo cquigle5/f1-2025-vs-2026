@@ -502,7 +502,7 @@ function appendDriverBadge(parent, anchorX, anchorY, label, bg, side, retired) {
     .attr("fill", badgeTextColor(bg))
     .text(retired ? `${label} OUT` : label);
   const bbox = text.node().getBBox();
-  const padX = 6, padY = 3;
+  const padX = 7, padY = 2;
   const halfW = bbox.width / 2 + padX;
   const halfH = bbox.height / 2 + padY;
   g.insert("rect", "text")
@@ -1138,7 +1138,7 @@ function renderDetail(races) {
 
     const margin = { top: 16, right: 72, bottom: 36, left: 100 };
     const width = 1500;
-    const height = Math.max(440, numDrivers * 26 + margin.top + margin.bottom);
+    const height = Math.max(440, numDrivers * 40 + margin.top + margin.bottom);
     const innerW = width - margin.left - margin.right;
     const innerH = height - margin.top - margin.bottom;
 
