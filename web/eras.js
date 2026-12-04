@@ -1,11 +1,16 @@
 /**
  * Regulation-era timeline content: one entry per rule era, with a
  * plain-language blurb for someone with no F1 background, a real
- * photo of that era's car, and a short photo credit.
+ * photo of that era's car, a short photo credit, and five quick
+ * stats on the car itself.
  *
  * Photos are real, CC-licensed photographs (not illustrations), sourced
  * from Wikimedia Commons -- see the "Photo credits" note in the footer
- * for full attribution and links.
+ * for full attribution and links. Car stats are widely-cited approximate
+ * figures compiled from multiple sources (team sites, F1technical.net,
+ * Ultimatecarpage, Wikipedia); measurement basis (fueled vs. dry weight,
+ * driver included or not, dyno vs. estimated power) varies by era and
+ * source, so read them as "roughly" rather than FIA-certified numbers.
  */
 const ERAS = [
   {
@@ -15,6 +20,13 @@ const ERAS = [
     text: "Formula One's inaugural season ran to a near-blank-slate rulebook. Cars were front-engined and cigar-shaped, closer to road-going sports cars than modern racers -- and Alfa Romeo's dominant 158 won every round it entered.",
     img: "img/eras/1950_alfa_158.jpg",
     credit: "David Merrett",
+    stats: [
+      { label: "Engine", value: "1.5L supercharged I8" },
+      { label: "Power", value: "~350 hp" },
+      { label: "Weight", value: "~700 kg" },
+      { label: "Power/weight", value: "~0.50 hp/kg" },
+      { label: "Top speed", value: "~300 km/h" },
+    ],
   },
   {
     year: 1961,
@@ -23,6 +35,13 @@ const ERAS = [
     text: "A new 1.5-litre engine limit arrived just as teams were switching from front- to rear/mid-mounted engines, following Cooper's lead. Within a couple of seasons the whole grid had reshaped itself around the layout still used today.",
     img: "img/eras/1961_ferrari_156.jpg",
     credit: "David Merrett",
+    stats: [
+      { label: "Engine", value: "1.5L V6" },
+      { label: "Power", value: "~190 hp" },
+      { label: "Weight", value: "~460 kg" },
+      { label: "Power/weight", value: "~0.41 hp/kg" },
+      { label: "Top speed", value: "~260 km/h" },
+    ],
   },
   {
     year: 1970,
@@ -31,6 +50,13 @@ const ERAS = [
     text: "Downforce-generating wings, briefly banned after early crashes, returned under stricter rules. Designers like Lotus's Colin Chapman began shaping the entire car -- not just bolting on wings -- to cut through the air and stay planted.",
     img: "img/eras/1970_lotus_72.jpg",
     credit: "David Merrett",
+    stats: [
+      { label: "Engine", value: "3.0L V8 (Cosworth DFV)" },
+      { label: "Power", value: "~450 hp" },
+      { label: "Weight", value: "~580 kg" },
+      { label: "Power/weight", value: "~0.78 hp/kg" },
+      { label: "Top speed", value: "~320 km/h" },
+    ],
   },
   {
     year: 1985,
@@ -39,6 +65,13 @@ const ERAS = [
     text: "Forced-induction turbo engines, permitted since the late 1970s, were by the mid-1980s producing qualifying boost levels unofficially estimated well over 1,000 horsepower -- numbers so extreme the FIA began planning to rein them in.",
     img: "img/eras/1985_mclaren_mp42b.jpg",
     credit: "David Merrett",
+    stats: [
+      { label: "Engine", value: "1.5L turbo V6 (TAG-Porsche)" },
+      { label: "Power", value: "~750 hp (race)" },
+      { label: "Weight", value: "~540 kg" },
+      { label: "Power/weight", value: "~1.39 hp/kg" },
+      { label: "Top speed", value: "~320 km/h" },
+    ],
   },
   {
     year: 1988,
@@ -47,6 +80,13 @@ const ERAS = [
     text: "1988 was turbo F1's high-water mark and swan song: McLaren's MP4/4 won 15 of 16 races before turbocharged engines were banned outright the following year, in the name of cost and safety.",
     img: "img/eras/1988_mclaren_mp44.jpg",
     credit: "David Merrett",
+    stats: [
+      { label: "Engine", value: "1.5L turbo V6 (Honda)" },
+      { label: "Power", value: "~675 hp (race)" },
+      { label: "Weight", value: "~540 kg" },
+      { label: "Power/weight", value: "~1.25 hp/kg" },
+      { label: "Top speed", value: "~350 km/h" },
+    ],
   },
   {
     year: 2005,
@@ -55,6 +95,13 @@ const ERAS = [
     text: "New rules forced drivers to make a single set of tires last an entire Grand Prix, and set the qualifying order with one flying lap carrying race fuel -- rewarding race pace over raw single-lap speed.",
     img: "img/eras/2005_renault_r25.jpg",
     credit: "David Merrett",
+    stats: [
+      { label: "Engine", value: "3.0L V10" },
+      { label: "Power", value: "~900 hp" },
+      { label: "Weight", value: "~605 kg" },
+      { label: "Power/weight", value: "~1.49 hp/kg" },
+      { label: "Top speed", value: "~320 km/h" },
+    ],
   },
   {
     year: 2009,
@@ -63,6 +110,13 @@ const ERAS = [
     text: "Slick tires returned and wings were reshaped to cut the turbulent air cars leave behind them, while an optional hybrid energy-recovery system (KERS) appeared for the first time. The shake-up was so disruptive that underdog team Brawn GP won the championship in its only season of existence.",
     img: "img/eras/2009_brawn_bgp001.jpg",
     credit: "David Merrett",
+    stats: [
+      { label: "Engine", value: "2.4L V8" },
+      { label: "Power", value: "~750 hp" },
+      { label: "Weight", value: "~605 kg" },
+      { label: "Power/weight", value: "~1.24 hp/kg" },
+      { label: "Top speed", value: "~320 km/h" },
+    ],
   },
   {
     year: 2011,
@@ -71,6 +125,13 @@ const ERAS = [
     text: "A flap drivers could open on straights (DRS) made passing easier, while tires designed to wear out fast forced more pit stops and varied strategy.",
     img: "img/eras/2011_redbull_rb7.jpg",
     credit: "Dhonsky357",
+    stats: [
+      { label: "Engine", value: "2.4L V8" },
+      { label: "Power", value: "~750 hp" },
+      { label: "Weight", value: "~640 kg (w/ driver)" },
+      { label: "Power/weight", value: "~1.17 hp/kg" },
+      { label: "Top speed", value: "~325 km/h" },
+    ],
   },
   {
     year: 2014,
@@ -79,6 +140,13 @@ const ERAS = [
     text: "Cars switched to 1.6-litre turbo engines paired with hybrid electric systems, trading some outright power for far better fuel efficiency.",
     img: "img/eras/2014_mercedes_w05.jpg",
     credit: "nhayashida",
+    stats: [
+      { label: "Engine", value: "1.6L turbo hybrid V6" },
+      { label: "Power", value: "~840 hp combined" },
+      { label: "Weight", value: "~691 kg (w/ driver)" },
+      { label: "Power/weight", value: "~1.22 hp/kg" },
+      { label: "Top speed", value: "~330 km/h" },
+    ],
   },
   {
     year: 2017,
@@ -87,6 +155,13 @@ const ERAS = [
     text: "Wider bodies, bigger wings, and fatter tires added huge amounts of downforce and grip, making cars dramatically faster through corners.",
     img: "img/eras/2017_ferrari_sf70h.jpg",
     credit: "Pedro Mendes",
+    stats: [
+      { label: "Engine", value: "1.6L turbo hybrid V6" },
+      { label: "Power", value: "~950 hp combined" },
+      { label: "Weight", value: "~728 kg (w/ driver)" },
+      { label: "Power/weight", value: "~1.30 hp/kg" },
+      { label: "Top speed", value: "~345 km/h" },
+    ],
   },
   {
     year: 2022,
@@ -95,6 +170,13 @@ const ERAS = [
     text: "A return to shaped underfloor tunnels (ground effect) let cars generate grip without relying as much on wings, meant to let cars follow each other more closely.",
     img: "img/eras/2022_redbull_rb18.jpg",
     credit: "David Merrett",
+    stats: [
+      { label: "Engine", value: "1.6L turbo hybrid V6" },
+      { label: "Power", value: "~1,050 hp combined" },
+      { label: "Weight", value: "798 kg (w/ driver)" },
+      { label: "Power/weight", value: "~1.32 hp/kg" },
+      { label: "Top speed", value: "~354 km/h" },
+    ],
   },
   {
     year: 2026,
@@ -103,5 +185,12 @@ const ERAS = [
     text: "Cars shrink and lighten, front and rear wings can now change shape on track (active aero), and DRS is replaced by an electric Overtake Mode. Power is split almost evenly between the combustion engine and an electric motor, running on 100% sustainable fuel -- changes the FIA has tied directly to its goal of Net Zero carbon by 2030.",
     img: "img/eras/2026_alpine_a526.jpg",
     credit: "Liauzh",
+    stats: [
+      { label: "Engine", value: "1.6L turbo hybrid V6 (~50/50 split)" },
+      { label: "Power", value: "~1,000 hp combined" },
+      { label: "Weight", value: "768 kg (w/ driver)" },
+      { label: "Power/weight", value: "~1.30 hp/kg" },
+      { label: "Top speed", value: "~345 km/h (est.)" },
+    ],
   },
 ];

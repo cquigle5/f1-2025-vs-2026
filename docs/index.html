@@ -320,7 +320,8 @@
     border-radius: 6px;
     font-family: var(--font-body);
   }
-  .era-card .era-body { flex: 1; min-width: 0; padding: 16px 20px 16px 0; display: flex; flex-direction: column; justify-content: center; }
+  .era-card .era-body { flex: 1; min-width: 0; padding: 16px 20px 16px 0; display: flex; flex-direction: row; gap: 28px; align-items: center; }
+  .era-card .era-text { flex: 1 1 auto; min-width: 0; }
   .era-card .era-year {
     font-family: var(--font-display);
     font-weight: 800;
@@ -336,6 +337,42 @@
     margin: 2px 0 9px;
   }
   .era-card p { font-size: 15.5px; color: var(--text-secondary); line-height: 1.65; margin: 0; max-width: 640px; }
+  .era-stats {
+    flex: 0 0 190px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    border-left: 1px solid var(--border);
+    padding-left: 24px;
+    align-self: stretch;
+    justify-content: center;
+  }
+  .era-stat .era-stat-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+  }
+  .era-stat .era-stat-value {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text-primary);
+  }
+  @media (max-width: 900px) {
+    .era-card .era-body { flex-direction: column; align-items: stretch; }
+    .era-stats {
+      flex-basis: auto;
+      flex-direction: row;
+      flex-wrap: wrap;
+      border-left: none;
+      border-top: 1px solid var(--border);
+      padding-left: 0;
+      padding-top: 14px;
+      margin-top: 4px;
+    }
+    .era-stat { flex: 1 1 45%; }
+  }
   @media (max-width: 700px) {
     .era-card { flex-direction: column; }
     .era-photo-wrap { flex-basis: auto; }
@@ -431,6 +468,7 @@
   <section class="card reveal" id="view-timeline">
     <h2>Seventy-five years of rule changes</h2>
     <p class="takeaway">Every few years the rulebook changes, and the cars change with it. Scroll through the biggest shifts in F1 history, then see what they did to overtaking.</p>
+    <p class="footnote">Car stats are widely-cited approximate figures from multiple sources; what counts as "weight" or "power" (fueled or dry, driver included or not, dyno-measured or estimated) varies by era.</p>
     <div class="era-track" id="era-track"></div>
   </section>
 
@@ -703,9 +741,18 @@ function renderHistory(history) {
     photo.append("img").attr("class", "era-car").attr("src", era.img).attr("alt", `${era.label} ${era.title}`);
     photo.append("span").attr("class", "era-credit").text(`Photo: ${era.credit}`);
     const body = card.append("div").attr("class", "era-body");
-    body.append("div").attr("class", "era-year").text(era.label);
-    body.append("h4").text(era.title);
-    body.append("p").text(era.text);
+    const text = body.append("div").attr("class", "era-text");
+    text.append("div").attr("class", "era-year").text(era.label);
+    text.append("h4").text(era.title);
+    text.append("p").text(era.text);
+    if (era.stats && era.stats.length) {
+      const stats = body.append("div").attr("class", "era-stats");
+      era.stats.forEach(s => {
+        const stat = stats.append("div").attr("class", "era-stat");
+        stat.append("div").attr("class", "era-stat-label").text(s.label);
+        stat.append("div").attr("class", "era-stat-value").text(s.value);
+      });
+    }
   });
 
   const container = d3.select("#history-chart").html("");
