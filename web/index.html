@@ -1396,10 +1396,15 @@ function renderVariety(grid, races2025, races2026, N) {
     });
     return m;
   }
+  // Sauber was rebranded to Audi for 2026 (same team, same cars/drivers) --
+  // count them as one entry rather than splitting one team's results across
+  // two names as if Kick Sauber disappeared and a new team replaced it.
+  const TEAM_RENAMES = { "Kick Sauber": "Audi" };
   function teamCounts(races) {
     const m = new Map();
     races.forEach(r => (r.podium || []).forEach(p => {
-      m.set(p.team, (m.get(p.team) || 0) + 1);
+      const team = TEAM_RENAMES[p.team] || p.team;
+      m.set(team, (m.get(team) || 0) + 1);
     }));
     return m;
   }
@@ -1422,6 +1427,9 @@ function renderVariety(grid, races2025, races2026, N) {
     row.append("span").attr("class", "tf-swatch").style("background", color);
     row.append("span").text(year);
   });
+
+  cell.append("p").attr("class", "footnote")
+    .text("Kick Sauber was rebranded to Audi for 2026 — same team and drivers, counted as one entry (“Audi”) above.");
 }
 
 function horizontalGroupedBars(container, title, rows, unitLabel) {
