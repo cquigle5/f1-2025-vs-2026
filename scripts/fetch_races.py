@@ -122,13 +122,22 @@ def load_race_session(year, round_number):
 
 
 def driver_final_status(session):
-    """Map abbreviation -> True if driver finished (not retired/DNF/DSQ)."""
+    """Map abbreviation -> True if the driver was classified at the finish
+    (this includes being lapped -- a lapped car still finished the race),
+    False if retired/DNS/DSQ/not classified.
+
+    ClassifiedPosition is a number (as a string) for anyone classified, or a
+    letter ("R" retired, "W" withdrawn/DNS, "D" disqualified, "N" not
+    classified) otherwise -- unlike the free-text Status column, whose
+    wording for a lapped-but-classified car isn't consistent ("+1 Lap" in
+    most seasons, but "Lapped" in this project's data), ClassifiedPosition
+    is the reliable signal.
+    """
     results = session.results
     status = {}
     for _, row in results.iterrows():
-        s = str(row.get("Status", ""))
-        finished = s.startswith("Finished") or s.startswith("+")
-        status[row["Abbreviation"]] = finished
+        cp = str(row.get("ClassifiedPosition", ""))
+        status[row["Abbreviation"]] = cp.isdigit()
     return status
 
 
@@ -313,6 +322,7 @@ def compute_pass_counts_and_lap_data(session, grid=None):
         "raceLaps": max_lap,
         "driverLaps": driver_lap_records,
         "passEvents": pass_events,
+        "driverFinished": finished_map,
     }
 
 

@@ -1593,7 +1593,7 @@ function renderDetail(races) {
       const rows = [...d[1]].sort((a, b) => a.lap - b.lap);
       const first = rows[0];
       const last = rows[rows.length - 1];
-      const retired = last.lap < race.raceLaps;
+      const retired = race.driverFinished[d[0]] === false;
       const sel = d3.select(this);
       const bg = driverColors[d[0]];
       if (retired) {
