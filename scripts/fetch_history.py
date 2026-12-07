@@ -3,9 +3,8 @@ Historical overtakes-per-race pipeline, for the regulation-era timeline.
 
 Two sources, kept visually distinct because their counting methods differ:
   - 2011-2018: published figures (de Groote, 2021), dry races only. Hardcoded.
-  - 2022-2026: this project's own strict-count pipeline via FastF1, dry races
+  - 2019-2026: this project's own strict-count pipeline via FastF1, dry races
     only, to match methodology as closely as possible.
-2019-2021 is left as a gap (not computed).
 
 2022-2024 full season data loads from FastF1 without any F1 account login.
 2025-2026 lap/timing data is already in data/races.json from fetch_races.py;
@@ -24,6 +23,7 @@ from pathlib import Path
 
 import fastf1
 import pandas as pd
+from fastf1.exceptions import RateLimitExceededError
 
 from fetch_races import (
     CACHE_DIR,
@@ -89,6 +89,8 @@ def season_average_strict_dry(year, through_event_name_substr=None):
         try:
             session = fastf1.get_session(year, int(rnd), "R")
             session.load(laps=True, telemetry=False, weather=True, messages=False)
+        except RateLimitExceededError:
+            raise
         except Exception as e:
             log(f"     SKIPPED (failed to load): {e}")
             failed.append(f"{year} {name}")
@@ -109,6 +111,8 @@ def season_average_strict_dry(year, through_event_name_substr=None):
                 continue
             strict_counts.append(pass_data["strictPassCount"])
             log(f"     OK: strict={pass_data['strictPassCount']}")
+        except RateLimitExceededError:
+            raise
         except Exception as e:
             log(f"     SKIPPED (failed to process): {e}")
             failed.append(f"{year} {name}")
@@ -130,6 +134,8 @@ def season_average_strict_dry_from_existing(year, races_json):
         try:
             session = fastf1.get_session(year, r["round"], "R")
             session.load(laps=False, telemetry=False, weather=True, messages=False)
+        except RateLimitExceededError:
+            raise
         except Exception as e:
             log(f"     SKIPPED (weather fetch failed): {e}")
             failed.append(f"{year} {r['eventName']}")
@@ -156,12 +162,33 @@ def main():
                          help="skip the weather-only pass for 2025/2026 (needs F1 login)")
     args = parser.parse_args()
 
-    computed = {}
-    notes = []
+    out_path = DATA_DIR / "history.json"
+    prior = {}
+    prior_notes = []
+    if out_path.exists():
+        with open(out_path, encoding="utf-8") as f:
+            prior_doc = json.load(f)
+        prior = {
+            int(y): v for y, v in prior_doc.get("overtakesPerRace", {}).items()
+            if y.isdigit() and int(y) >= 2019
+        }
+        prior_notes = prior_doc.get("notes", [])
 
-    for year in (2022, 2023, 2024):
+    computed = dict(prior)
+    notes = []
+    rate_limited_at = None
+
+    for year in (2019, 2020, 2021, 2022, 2023, 2024):
         log(f"\n=== Season {year} (full fetch, no login needed) ===")
-        avg, n, wet, failed, unknown = season_average_strict_dry(year)
+        try:
+            avg, n, wet, failed, unknown = season_average_strict_dry(year)
+        except RateLimitExceededError:
+            log(f"     ABORTING: hit FastF1's rate limit partway through {year}. "
+                f"Stopping here rather than hammering the API further -- rerun "
+                f"later once the limit window clears; already-fetched seasons "
+                f"and races stay cached.")
+            rate_limited_at = year
+            break
         computed[year] = avg
         log(f"{year}: {n} races averaged, {len(wet)} wet skipped, {len(unknown)} unknown-weather, {len(failed)} failed")
         if wet:
@@ -171,14 +198,20 @@ def main():
         if failed:
             notes.append(f"{year}: failed to load - {', '.join(failed)}")
 
-    if not args.skip_2025_2026:
+    if rate_limited_at is None and not args.skip_2025_2026:
         races_path = DATA_DIR / "races.json"
         with open(races_path, encoding="utf-8") as f:
             races_json = json.load(f)
 
         for year in (2025, 2026):
             log(f"\n=== Season {year} (weather-only, needs F1 login) ===")
-            avg, n, wet, failed, unknown = season_average_strict_dry_from_existing(year, races_json)
+            try:
+                avg, n, wet, failed, unknown = season_average_strict_dry_from_existing(year, races_json)
+            except RateLimitExceededError:
+                log(f"     ABORTING: hit FastF1's rate limit partway through {year}. "
+                    f"Stopping here -- rerun later once the limit window clears.")
+                rate_limited_at = year
+                break
             computed[year] = avg
             log(f"{year}: {n} races averaged, {len(wet)} wet skipped, {len(unknown)} unknown-weather, {len(failed)} failed")
             if wet:
@@ -187,24 +220,28 @@ def main():
                 notes.append(f"{year}: weather unknown, assumed dry - {', '.join(unknown)}")
             if failed:
                 notes.append(f"{year}: failed to load weather - {', '.join(failed)}")
-    else:
+    elif rate_limited_at is None:
         log("\nSkipping 2025/2026 weather pass (--skip-2025-2026).")
+
+    if rate_limited_at is not None:
+        notes.append(
+            f"Rate-limited partway through {rate_limited_at}; stopped early and "
+            f"kept prior values for {rate_limited_at} onward. Rerun this script "
+            f"once FastF1's hourly API limit window clears to continue."
+        )
 
     output = {
         "source": {
             "2011-2018": "de Groote (2021), dry races only, published figures",
-            "2022-2026": "this project's strict-pass pipeline (FastF1), dry races only",
-            "2019-2021": "not available",
+            "2019-2026": "this project's strict-pass pipeline (FastF1), dry races only",
         },
         "overtakesPerRace": {
             **{str(y): v for y, v in HISTORICAL_OVERTAKES.items()},
-            "2019": None, "2020": None, "2021": None,
             **{str(y): v for y, v in computed.items()},
         },
         "notes": notes,
     }
 
-    out_path = DATA_DIR / "history.json"
     with open(out_path, "w") as f:
         json.dump(output, f, indent=2)
     log(f"\nWrote {out_path}")
@@ -213,6 +250,9 @@ def main():
         log("\nNotes:")
         for n in notes:
             log(f"  - {n}")
+    if rate_limited_at is not None:
+        log(f"\nSTOPPED EARLY at {rate_limited_at} due to FastF1 rate limiting. "
+            f"Rerun this script later to pick up where it left off.")
 
 
 if __name__ == "__main__":
