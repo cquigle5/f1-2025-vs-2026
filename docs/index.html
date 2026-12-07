@@ -45,57 +45,39 @@
     text-align: center;
     overflow: hidden;
   }
-  .hero-corner {
-    position: absolute;
-    top: 28px;
-    left: 24px;
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-style: italic;
-    font-size: 13px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    z-index: 1;
-  }
-  .hero-corner .y2025 { color: var(--c2025); }
-  .hero-corner .vs { color: var(--text-muted); padding: 0 4px; }
-  .hero-corner .y2026 { color: var(--c2026); }
-  .hero-wheel {
+  .hero-car {
     position: absolute;
     top: 50%;
-    left: 50%;
-    width: min(74vw, 640px);
-    height: min(74vw, 640px);
-    transform: translate(-50%, -50%);
+    width: clamp(120px, 13vw, 220px);
+    transform: translateY(-50%);
     z-index: 0;
-    opacity: 0.95;
+    opacity: 0.92;
   }
-  .hero-wheel svg { width: 100%; height: 100%; display: block; }
-  .tread-ring { fill: none; stroke: var(--gridline); }
-  .hub { fill: var(--c2026); }
-  .hub-bolt { fill: var(--page); }
-  .sidewall-text {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 11px;
-    letter-spacing: 0.35em;
-    fill: var(--text-muted);
-    text-transform: uppercase;
-  }
+  .hero-car svg { width: 100%; height: 100%; display: block; }
+  .hero-car-left { left: clamp(12px, 4vw, 64px); }
+  .hero-car-right { right: clamp(12px, 4vw, 64px); }
+  .car-glyph-2025 { fill: var(--c2025); }
+  .car-glyph-2026 { fill: var(--c2026); }
+  .car-wishbone line { stroke: var(--page); stroke-width: 2; stroke-linecap: round; }
+  .car-cockpit { fill: var(--page); }
   .hero-content {
     position: relative;
     z-index: 1;
     max-width: 1000px;
-    padding: 90px 24px 0;
+    padding: 0 24px;
   }
-  .hero-kicker {
-    font-size: 12px;
-    letter-spacing: 0.3em;
+  .hero-years {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: italic;
+    font-size: clamp(26px, 4vw, 42px);
     text-transform: uppercase;
-    color: var(--text-muted);
-    margin: 0 0 20px;
+    letter-spacing: 0.02em;
+    margin: 0 0 16px;
   }
+  .hero-years .y2025 { color: var(--c2025); }
+  .hero-years .vs { color: var(--text-muted); font-weight: 700; padding: 0 10px; }
+  .hero-years .y2026 { color: var(--c2026); }
   .hero-title {
     font-family: var(--font-display);
     font-weight: 800;
@@ -104,17 +86,10 @@
     font-size: clamp(42px, 8vw, 92px);
     line-height: 1.02;
     letter-spacing: -0.01em;
-    margin: 0 0 24px;
+    margin: 0;
     color: var(--text-primary);
   }
   .hero-title .accent { color: var(--c2026); }
-  .hero-sub {
-    color: var(--text-secondary);
-    font-size: 16px;
-    line-height: 1.6;
-    max-width: 620px;
-    margin: 0 auto;
-  }
   .hero-scroll {
     position: absolute;
     bottom: 28px;
@@ -126,10 +101,11 @@
     letter-spacing: 0.04em;
     white-space: nowrap;
   }
+  @media (max-width: 900px) {
+    .hero-car { display: none; }
+  }
   @media (max-width: 700px) {
     header.hero { min-height: 100vh; }
-    .hero-wheel { width: min(88vw, 520px); height: min(88vw, 520px); }
-    .hero-content { padding-top: 70px; }
     .hero-scroll { white-space: normal; max-width: 280px; text-align: center; bottom: 20px; }
   }
   main {
@@ -520,35 +496,50 @@
   .referee-next { margin-top: 6px; }
 </style>
 
-<header class="hero">
-  <p class="hero-corner"><span class="y2025">2025</span><span class="vs">vs</span><span class="y2026">2026</span></p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="carGlyph">
+      <rect x="14" y="12" width="172" height="10" rx="3"/>
+      <rect x="4" y="8" width="10" height="18" rx="2"/>
+      <rect x="186" y="8" width="10" height="18" rx="2"/>
+      <path d="M100,24 C108,46 113,74 111,100 L89,100 C87,74 92,46 100,24 Z"/>
+      <g class="car-wishbone">
+        <line x1="89" y1="90" x2="32" y2="106"/>
+        <line x1="89" y1="100" x2="32" y2="110"/>
+        <line x1="111" y1="90" x2="168" y2="106"/>
+        <line x1="111" y1="100" x2="168" y2="110"/>
+      </g>
+      <rect x="8" y="80" width="34" height="58" rx="10"/>
+      <rect x="158" y="80" width="34" height="58" rx="10"/>
+      <path d="M89,100 C70,118 58,148 56,188 C54,228 62,266 79,296 L121,296 C138,266 146,228 144,188 C142,148 130,118 111,100 Z"/>
+      <rect class="car-cockpit" x="85" y="168" width="30" height="56" rx="13"/>
+      <g class="car-wishbone">
+        <line x1="79" y1="284" x2="26" y2="306"/>
+        <line x1="79" y1="296" x2="26" y2="310"/>
+        <line x1="121" y1="284" x2="174" y2="306"/>
+        <line x1="121" y1="296" x2="174" y2="310"/>
+      </g>
+      <rect x="6" y="280" width="36" height="62" rx="10"/>
+      <rect x="158" y="280" width="36" height="62" rx="10"/>
+      <path d="M79,296 L75,366 C75,380 87,388 100,388 C113,388 125,380 125,366 L121,296 Z"/>
+      <rect x="18" y="390" width="164" height="10" rx="3"/>
+      <rect x="8" y="386" width="10" height="18" rx="2"/>
+      <rect x="182" y="386" width="10" height="18" rx="2"/>
+    </g>
+  </defs>
+</svg>
 
-  <div class="hero-wheel" aria-hidden="true">
-    <svg viewBox="0 0 600 600">
-      <circle class="tread-ring" cx="300" cy="300" r="295"/>
-      <circle class="tread-ring" cx="300" cy="300" r="268"/>
-      <circle class="tread-ring" cx="300" cy="300" r="241"/>
-      <circle class="tread-ring" cx="300" cy="300" r="214"/>
-      <circle class="tread-ring" cx="300" cy="300" r="187"/>
-      <circle class="tread-ring" cx="300" cy="300" r="160"/>
-      <circle class="tread-ring" cx="300" cy="300" r="133"/>
-      <path id="sidewallArc" fill="none"
-            d="M 60,300 A 240,240 0 1 1 540,300 A 240,240 0 1 1 60,300"/>
-      <text class="sidewall-text">
-        <textPath href="#sidewallArc" startOffset="2%">
-          FIA TECHNICAL REGULATIONS &#183; 2025 VS 2026 &#183; SAME GRID, NEW RULES &#183;
-        </textPath>
-      </text>
-      <circle class="hub" cx="300" cy="300" r="96"/>
-      <circle class="hub-bolt" cx="300" cy="300" r="5"/>
-    </svg>
+<header class="hero">
+  <div class="hero-car hero-car-left" aria-hidden="true">
+    <svg viewBox="0 0 200 410" class="car-glyph-2025"><use href="#carGlyph"/></svg>
+  </div>
+  <div class="hero-car hero-car-right" aria-hidden="true">
+    <svg viewBox="0 0 200 410" class="car-glyph-2026"><use href="#carGlyph" transform="translate(200,0) scale(-1,1)"/></svg>
   </div>
 
   <div class="hero-content">
-    <p class="hero-kicker">A season-on-season regulation study</p>
+    <p class="hero-years"><span class="y2025">2025</span><span class="vs">vs</span><span class="y2026">2026</span></p>
     <h1 class="hero-title">Did regulation<br>changes improve<br><span class="accent">racing?</span></h1>
-    <p class="hero-sub">The answer depends on what you measure &mdash; two seasons, matched
-       circuit for circuit, with seventy-five years of rulebook history behind them.</p>
   </div>
 
   <p class="hero-scroll">scroll to drop into seventy-five years of rule changes &darr;</p>
