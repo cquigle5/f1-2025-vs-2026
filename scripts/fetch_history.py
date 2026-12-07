@@ -36,6 +36,23 @@ DATA_DIR = ROOT / "data"
 
 fastf1.Cache.enable_cache(str(CACHE_DIR))
 
+
+class _RateLimitHit(Exception):
+    """Raised (by us) whenever FastF1's rate limit is hit.
+
+    FastF1 doesn't always let RateLimitExceededError itself propagate --
+    depending on which internal call trips it, it can come back wrapped in a
+    different exception type that only carries the same message string. So
+    we detect this by message content, not by isinstance, and funnel every
+    case through this single exception the rest of the script can rely on.
+    """
+
+
+def _raise_if_rate_limited(e):
+    if isinstance(e, RateLimitExceededError) or "calls/h" in str(e):
+        raise _RateLimitHit(str(e)) from e
+
+
 # Published figures, dry races only (de Groote, 2021).
 HISTORICAL_OVERTAKES = {
     2011: 59.1,
@@ -59,7 +76,8 @@ def is_wet_session(session):
     sign-in failed for just that request) -- distinct from "not wet"."""
     try:
         wd = session.weather_data
-    except Exception:
+    except Exception as e:
+        _raise_if_rate_limited(e)
         return None
     if wd is None or wd.empty or "Rainfall" not in wd.columns:
         return False
@@ -89,9 +107,8 @@ def season_average_strict_dry(year, through_event_name_substr=None):
         try:
             session = fastf1.get_session(year, int(rnd), "R")
             session.load(laps=True, telemetry=False, weather=True, messages=False)
-        except RateLimitExceededError:
-            raise
         except Exception as e:
+            _raise_if_rate_limited(e)
             log(f"     SKIPPED (failed to load): {e}")
             failed.append(f"{year} {name}")
             continue
@@ -111,9 +128,8 @@ def season_average_strict_dry(year, through_event_name_substr=None):
                 continue
             strict_counts.append(pass_data["strictPassCount"])
             log(f"     OK: strict={pass_data['strictPassCount']}")
-        except RateLimitExceededError:
-            raise
         except Exception as e:
+            _raise_if_rate_limited(e)
             log(f"     SKIPPED (failed to process): {e}")
             failed.append(f"{year} {name}")
 
@@ -134,9 +150,8 @@ def season_average_strict_dry_from_existing(year, races_json):
         try:
             session = fastf1.get_session(year, r["round"], "R")
             session.load(laps=False, telemetry=False, weather=True, messages=False)
-        except RateLimitExceededError:
-            raise
         except Exception as e:
+            _raise_if_rate_limited(e)
             log(f"     SKIPPED (weather fetch failed): {e}")
             failed.append(f"{year} {r['eventName']}")
             continue
@@ -182,7 +197,7 @@ def main():
         log(f"\n=== Season {year} (full fetch, no login needed) ===")
         try:
             avg, n, wet, failed, unknown = season_average_strict_dry(year)
-        except RateLimitExceededError:
+        except _RateLimitHit:
             log(f"     ABORTING: hit FastF1's rate limit partway through {year}. "
                 f"Stopping here rather than hammering the API further -- rerun "
                 f"later once the limit window clears; already-fetched seasons "
@@ -207,7 +222,7 @@ def main():
             log(f"\n=== Season {year} (weather-only, needs F1 login) ===")
             try:
                 avg, n, wet, failed, unknown = season_average_strict_dry_from_existing(year, races_json)
-            except RateLimitExceededError:
+            except _RateLimitHit:
                 log(f"     ABORTING: hit FastF1's rate limit partway through {year}. "
                     f"Stopping here -- rerun later once the limit window clears.")
                 rate_limited_at = year

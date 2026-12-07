@@ -221,12 +221,43 @@
     margin: 0 0 2px;
   }
   .lens-cell .lens-sub { color: var(--text-muted); font-size: 12px; margin: 0 0 10px; }
-  .stat-row { display: flex; gap: 36px; align-items: center; margin-top: 8px; flex: 1; }
-  .stat-tile { flex: 1 1 200px; }
-  .stat-tile .stat-season { font-size: 14px; color: var(--text-secondary); margin-bottom: 4px; }
-  .stat-tile .stat-value { font-family: var(--font-display); font-size: 48px; font-weight: 800; font-style: italic; }
-  .stat-tile .suspense-track { margin-top: 14px; max-width: 280px; }
-  .stat-tile .stat-caption { font-size: 13px; color: var(--text-muted); margin-top: 10px; max-width: 220px; }
+  #lenses-grid .lens-cell:last-child { grid-column: 1 / -1; }
+  .title-fight-cell {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-top: 18px;
+  }
+  .title-fight-cell h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-size: 16px;
+    margin: 0 0 2px;
+  }
+  .title-fight-cell .lens-sub { color: var(--text-muted); font-size: 12px; margin: 0 0 10px; max-width: 760px; }
+  .zero-line { stroke: var(--baseline); stroke-dasharray: 3,3; }
+  .grid-y line { stroke: var(--gridline); stroke-opacity: 0.5; }
+  .grid-y path { display: none; }
+  .tf-end-label { font-family: var(--font-display); font-weight: 700; font-size: 13px; }
+  .title-fight-legend { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .tf-key { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
+  .tf-swatch { width: 14px; height: 4px; border-radius: 2px; flex: none; }
+  .variety-charts { display: flex; gap: 28px; }
+  .variety-chart { flex: 1 1 0; min-width: 0; }
+  .variety-chart h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+  .variety-row-label { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
+  .variety-bar-value { fill: var(--text-secondary); font-size: 11px; }
+  .variety-legend { display: flex; gap: 16px; margin-top: 12px; }
   .footnote { font-size: 11px; color: var(--text-muted); margin-top: 10px; font-style: italic; }
   select {
     font-family: var(--font-body);
@@ -302,7 +333,7 @@
   @media (max-width: 700px) {
     .lenses-grid { grid-template-columns: 1fr; }
     .toolbar { align-items: flex-start; }
-    .stat-row { flex-direction: column; align-items: flex-start; gap: 22px; }
+    .variety-charts { flex-direction: column; gap: 20px; }
   }
 
   /* ---------------- scroll-reveal ---------------- */
@@ -602,6 +633,7 @@
     <h2>Four lenses on the same question</h2>
     <p class="takeaway">Same two seasons, four different measurements &mdash; paired circuits only, unless noted. No season wins all four: 2025 edges ahead on passing, closeness, and suspense; 2026's real edge is spreading wins across more different drivers.</p>
     <div class="lenses-grid" id="lenses-grid"></div>
+    <div class="title-fight-cell" id="title-fight"></div>
   </section>
 
   <section class="card reveal" id="view-referee">
@@ -758,9 +790,10 @@ Promise.all([
   d3.json("data/races.json"),
   d3.json("data/history.json").catch(() => null),
   d3.json("data/referee_examples.json").catch(() => null),
-]).then(([data, history, refereeExamples]) => {
+  d3.json("data/championship.json").catch(() => null),
+]).then(([data, history, refereeExamples, championship]) => {
   if (!data) return;
-  init(data, history, refereeExamples);
+  init(data, history, refereeExamples, championship);
 }).catch(err => {
   d3.select("#chart-toggle").html(
     `<p class="empty-state">Could not load data/races.json (${err}). ` +
@@ -768,7 +801,7 @@ Promise.all([
   );
 });
 
-function init(data, history, refereeExamples) {
+function init(data, history, refereeExamples, championship) {
   const races = data.races;
   const pairing = data.pairing;
 
@@ -790,7 +823,7 @@ function init(data, history, refereeExamples) {
   renderHistory(history);
   renderClaim(races);
   renderToggleChart(paired, unpaired);
-  renderLenses(races, paired);
+  renderLenses(races, paired, championship);
   renderReferee(races, refereeExamples);
   renderDetail(races);
 
@@ -1228,7 +1261,7 @@ function renderToggleChart(paired, unpaired) {
 
 /* ---------------- View 2: four lenses ---------------- */
 
-function renderLenses(races, paired) {
+function renderLenses(races, paired, championship) {
   const grid = d3.select("#lenses-grid").html("");
 
   const avgStrict2025 = d3.mean(paired, p => p.r2025.strictPassCount);
@@ -1249,64 +1282,179 @@ function renderLenses(races, paired) {
   const N = races2026.length;
   const races2025 = races.filter(r => r.season === 2025).sort((a, b) => a.round - b.round).slice(0, N);
 
-  const winners2025 = new Set(races2025.map(r => r.winner && r.winner.driver)).size;
-  const winners2026 = new Set(races2026.map(r => r.winner && r.winner.driver)).size;
-  const teams2025 = new Set(races2025.flatMap(r => r.podium.map(p => p.team))).size;
-  const teams2026 = new Set(races2026.flatMap(r => r.podium.map(p => p.team))).size;
+  renderVariety(grid, races2025, races2026, N);
 
-  const varietyCell = grid.append("div").attr("class", "lens-cell");
-  varietyCell.append("h3").text("Variety");
-  varietyCell.append("p").attr("class", "lens-sub").text(`Distinct winners / podium teams, first ${N} races of each season`);
-  const vSvg = varietyCell.append("svg").attr("viewBox", "0 0 640 340")
-    .style("width", "100%").style("height", "auto").style("display", "block");
-  drawGroupedMini(vSvg, [
-    { group: "Winners", "2025": winners2025, "2026": winners2026 },
-    { group: "Podium teams", "2025": teams2025, "2026": teams2026 },
-  ]);
-
-  // Suspense: hardcoded from season results (full real calendars, incl. the
-  // 2026 round FastF1 mislabels -- see EXCLUDED_LOCATIONS in fetch_races.py --
-  // which still counts as a real race for this tally even though it's left
-  // out of the paired pass-count analysis).
-  const suspenseCell = grid.append("div").attr("class", "lens-cell");
-  suspenseCell.append("h3").text("Suspense");
-  suspenseCell.append("p").attr("class", "lens-sub").text("Races run before the title was mathematically decided (from season results)");
-  const row = suspenseCell.append("div").attr("class", "stat-row");
-  const tile25 = row.append("div").attr("class", "stat-tile");
-  tile25.append("div").attr("class", "stat-season").style("color", C2025).text("2025");
-  tile25.append("div").attr("class", "stat-value").text("24 of 24");
-  suspenseTrack(tile25, 24, 24, C2025);
-  tile25.append("div").attr("class", "stat-caption").text("Decided at the final round");
-  const tile26 = row.append("div").attr("class", "stat-tile");
-  tile26.append("div").attr("class", "stat-season").style("color", C2026).text("2026");
-  tile26.append("div").attr("class", "stat-value").text("19 of 23");
-  suspenseTrack(tile26, 23, 19, C2026);
-  tile26.append("div").attr("class", "stat-caption").text("Decided at the Mexico City Grand Prix");
+  renderTitleFight(championship);
 }
 
-// A row of per-round ticks: filled = race run while the title was still
-// mathematically open, outlined = run after it was already clinched.
-function suspenseTrack(tile, total, decided, color) {
-  const w = 320, h = 34, gap = 3;
-  const barW = (w - gap * (total - 1)) / total;
-  const svg = tile.append("svg").attr("class", "suspense-track")
-    .attr("viewBox", `0 0 ${w} ${h}`)
+// Suspense, quantified: the points gap between the top two drivers in the
+// final standings, after every round -- computed from real race+sprint
+// results (see scripts/fetch_championship.py), not hardcoded. Closer to
+// zero = closer title fight; crossing zero = the points lead changed hands.
+function renderTitleFight(championship) {
+  const container = d3.select("#title-fight").html("");
+  const s25 = championship && championship["2025"];
+  const s26 = championship && championship["2026"];
+  if (!s25 || !s26) {
+    container.append("p").attr("class", "empty-state")
+      .text("Championship points data not available. Run scripts/fetch_championship.py first.");
+    return;
+  }
+
+  container.append("h3").text("Suspense: the title fight");
+  container.append("p").attr("class", "lens-sub")
+    .text("Points gap between the top two drivers in the final standings, after each round. Closer to zero means a closer title fight; a line crossing zero means the points lead changed hands.");
+
+  const vbW = 1200, vbH = 420;
+  const margin = { top: 20, right: 56, bottom: 36, left: 50 };
+  const w = vbW - margin.left - margin.right;
+  const h = vbH - margin.top - margin.bottom;
+  const svg = container.append("svg").attr("viewBox", `0 0 ${vbW} ${vbH}`)
     .style("width", "100%").style("height", "auto").style("display", "block");
-  for (let i = 0; i < total; i++) {
-    const clinchedYet = i < decided;
-    svg.append("rect")
-      .attr("x", i * (barW + gap)).attr("y", 10).attr("width", barW).attr("height", 16).attr("rx", 2)
-      .attr("fill", clinchedYet ? color : "none")
-      .attr("fill-opacity", clinchedYet ? 1 : 1)
-      .attr("stroke", clinchedYet ? "none" : "var(--gridline)")
-      .attr("stroke-width", clinchedYet ? 0 : 1);
+  const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+  const maxRound = Math.max(d3.max(s25.rounds), d3.max(s26.rounds));
+  const maxAbsGap = Math.max(d3.max(s25.gap, Math.abs), d3.max(s26.gap, Math.abs), 1) * 1.15;
+
+  const x = d3.scaleLinear().domain([1, maxRound]).range([0, w]);
+  const y = d3.scaleLinear().domain([-maxAbsGap, maxAbsGap]).range([h, 0]);
+
+  g.append("g").attr("class", "axis grid-y")
+    .call(d3.axisLeft(y).ticks(6).tickSize(-w).tickFormat(""));
+  g.append("line").attr("class", "zero-line")
+    .attr("x1", 0).attr("x2", w).attr("y1", y(0)).attr("y2", y(0));
+  g.append("g").attr("class", "axis")
+    .call(d3.axisLeft(y).ticks(6));
+  g.append("g").attr("class", "axis")
+    .attr("transform", `translate(0,${h})`)
+    .call(d3.axisBottom(x).ticks(Math.min(maxRound, 12)).tickFormat(d3.format("d")));
+  g.append("text").attr("x", -margin.left + 12).attr("y", -8)
+    .style("font-size", "11px").style("fill", "var(--text-muted)").text("points gap");
+  g.append("text").attr("x", w).attr("y", h + 30).attr("text-anchor", "end")
+    .style("font-size", "11px").style("fill", "var(--text-muted)").text("round");
+
+  const line = d3.line().x((d, i) => x(i + 1)).y(d => y(d));
+
+  function drawSeries(season, color) {
+    g.append("path").datum(season.gap).attr("class", "tf-line")
+      .attr("fill", "none").attr("stroke", color).attr("stroke-width", 2.5).attr("d", line);
+    g.selectAll(null).data(season.gap).join("circle")
+      .attr("cx", (d, i) => x(i + 1)).attr("cy", d => y(d)).attr("r", 2.5).attr("fill", color);
+
+    if (season.decidedRound) {
+      const idx = season.rounds.indexOf(season.decidedRound);
+      if (idx >= 0) {
+        g.append("circle").attr("class", "tf-decided-marker")
+          .attr("cx", x(season.decidedRound)).attr("cy", y(season.gap[idx])).attr("r", 6)
+          .attr("fill", "none").attr("stroke", color).attr("stroke-width", 1.5);
+      }
+    }
+
+    const lastIdx = season.gap.length - 1;
+    g.append("text").attr("class", "tf-end-label")
+      .attr("x", x(season.rounds[lastIdx]) + 8).attr("y", y(season.gap[lastIdx]))
+      .attr("dy", "0.32em").style("fill", color)
+      .text(season.driver1.abbr);
   }
-  if (decided < total) {
-    const markerX = (decided - 1) * (barW + gap) + barW / 2;
-    svg.append("path")
-      .attr("d", `M${markerX - 5},4 L${markerX + 5},4 L${markerX},10 Z`)
-      .attr("fill", color);
+  drawSeries(s25, C2025);
+  drawSeries(s26, C2026);
+
+  const legend = container.append("div").attr("class", "title-fight-legend");
+  [
+    { s: s25, color: C2025, year: "2025" },
+    { s: s26, color: C2026, year: "2026" },
+  ].forEach(({ s, color, year }) => {
+    const row = legend.append("div").attr("class", "tf-key");
+    row.append("span").attr("class", "tf-swatch").style("background", color);
+    const decidedText = s.decidedRound
+      ? (s.decidedRound === s.totalRounds ? "the final round" : `round ${s.decidedRound} of ${s.totalRounds} (${s.eventNames[s.rounds.indexOf(s.decidedRound)]})`)
+      : "not yet decided";
+    row.append("span").text(
+      `${year}: ${s.driver1.name} (${s.driver1.finalPoints}) vs ${s.driver2.name} (${s.driver2.finalPoints}) — decided at ${decidedText}`
+    );
+  });
+}
+
+// Variety: who actually won, and which teams actually stood on the podium
+// -- not just how many distinct ones -- so the shape of the dominance (one
+// team running away with it vs. several trading places) is visible.
+function renderVariety(grid, races2025, races2026, N) {
+  const cell = grid.append("div").attr("class", "lens-cell");
+  cell.append("h3").text("Variety");
+  cell.append("p").attr("class", "lens-sub")
+    .text(`Race wins by driver and podium finishes by team, first ${N} races of each season`);
+  const charts = cell.append("div").attr("class", "variety-charts");
+
+  const driverName = {};
+  function winCounts(races) {
+    const m = new Map();
+    races.forEach(r => {
+      if (!r.winner) return;
+      driverName[r.winner.driver] = r.winner.fullName;
+      m.set(r.winner.driver, (m.get(r.winner.driver) || 0) + 1);
+    });
+    return m;
   }
+  function teamCounts(races) {
+    const m = new Map();
+    races.forEach(r => (r.podium || []).forEach(p => {
+      m.set(p.team, (m.get(p.team) || 0) + 1);
+    }));
+    return m;
+  }
+  function mergeRows(map2025, map2026, labelFn) {
+    const keys = new Set([...map2025.keys(), ...map2026.keys()]);
+    return Array.from(keys)
+      .map(k => ({ label: labelFn(k), v2025: map2025.get(k) || 0, v2026: map2026.get(k) || 0 }))
+      .sort((a, b) => (b.v2025 + b.v2026) - (a.v2025 + a.v2026));
+  }
+
+  const winnerRows = mergeRows(winCounts(races2025), winCounts(races2026), k => driverName[k] || k);
+  const teamRows = mergeRows(teamCounts(races2025), teamCounts(races2026), k => k);
+
+  horizontalGroupedBars(charts, "Winners", winnerRows);
+  horizontalGroupedBars(charts, "Podium teams", teamRows);
+
+  const legend = cell.append("div").attr("class", "variety-legend");
+  [["2025", C2025], ["2026", C2026]].forEach(([year, color]) => {
+    const row = legend.append("div").attr("class", "tf-key");
+    row.append("span").attr("class", "tf-swatch").style("background", color);
+    row.append("span").text(year);
+  });
+}
+
+function horizontalGroupedBars(container, title, rows) {
+  const wrap = container.append("div").attr("class", "variety-chart");
+  wrap.append("h4").text(title);
+
+  const rowH = 34;
+  const margin = { top: 4, right: 32, bottom: 4, left: 130 };
+  const h = rows.length * rowH;
+  const vbW = 520, vbH = h + margin.top + margin.bottom;
+  const w = vbW - margin.left - margin.right;
+  const svg = wrap.append("svg").attr("viewBox", `0 0 ${vbW} ${vbH}`)
+    .style("width", "100%").style("height", "auto").style("display", "block");
+  const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
+
+  const y0 = d3.scaleBand().domain(rows.map((d, i) => i)).range([0, h]).padding(0.28);
+  const y1 = d3.scaleBand().domain(["2025", "2026"]).range([0, y0.bandwidth()]).padding(0.14);
+  const maxV = Math.max(d3.max(rows, d => Math.max(d.v2025, d.v2026)), 1);
+  const x = d3.scaleLinear().domain([0, maxV * 1.2]).range([0, w]);
+
+  const rowsG = g.selectAll("g.vrow").data(rows).join("g")
+    .attr("transform", (d, i) => `translate(0,${y0(i)})`);
+
+  rowsG.append("text").attr("class", "variety-row-label")
+    .attr("x", -10).attr("y", y0.bandwidth() / 2).attr("dy", "0.32em")
+    .attr("text-anchor", "end").text(d => d.label);
+
+  [["2025", C2025, "v2025"], ["2026", C2026, "v2026"]].forEach(([season, color, field]) => {
+    rowsG.append("rect").attr("y", y1(season)).attr("height", y1.bandwidth())
+      .attr("x", 0).attr("width", d => x(d[field])).attr("rx", 3).attr("fill", color);
+    rowsG.append("text").attr("class", "variety-bar-value")
+      .attr("x", d => x(d[field]) + 6).attr("y", y1(season) + y1.bandwidth() / 2)
+      .attr("dy", "0.32em").text(d => d[field]);
+  });
 }
 
 function miniBarCell(grid, title, sub, bars) {
@@ -1336,39 +1484,6 @@ function miniBarCell(grid, title, sub, bars) {
     .attr("x", b => x(b.label) + x.bandwidth() / 2).attr("y", 28)
     .attr("text-anchor", "middle").style("font-size", "15px").style("fill", "var(--text-secondary)")
     .text(b => b.label);
-}
-
-function drawGroupedMini(svg, rows) {
-  const vbW = 640, vbH = 340;
-  const margin = { top: 20, right: 20, bottom: 40, left: 50 };
-  const w = vbW - margin.left - margin.right;
-  const h = vbH - margin.top - margin.bottom;
-  const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
-  const x0 = d3.scaleBand().domain(rows.map(r => r.group)).range([0, w]).padding(0.3);
-  const x1 = d3.scaleBand().domain(["2025", "2026"]).range([0, x0.bandwidth()]).padding(0.1);
-  const maxV = d3.max(rows, r => Math.max(r["2025"], r["2026"]));
-  const y = d3.scaleLinear().domain([0, maxV * 1.2]).range([h, 0]);
-  g.append("g").attr("class", "axis").style("font-size", "14px").call(d3.axisLeft(y).ticks(5));
-  const groups = g.selectAll("g.grp").data(rows).join("g")
-    .attr("transform", d => `translate(${x0(d.group)},0)`);
-  groups.each(function(d) {
-    const sel = d3.select(this);
-    [["2025", C2025], ["2026", C2026]].forEach(([season, color]) => {
-      sel.append("rect")
-        .attr("x", x1(season)).attr("width", x1.bandwidth())
-        .attr("y", y(d[season])).attr("height", h - y(d[season]))
-        .attr("rx", 4).attr("fill", color);
-      sel.append("text")
-        .attr("x", x1(season) + x1.bandwidth() / 2).attr("y", y(d[season]) - 10)
-        .attr("text-anchor", "middle").style("font-size", "18px").style("font-weight", "700").style("fill", "var(--text-primary)")
-        .text(d[season]);
-    });
-  });
-  g.append("g").attr("transform", `translate(0,${h})`)
-    .selectAll("text.lbl").data(rows).join("text").attr("class", "lbl")
-    .attr("x", d => x0(d.group) + x0.bandwidth() / 2).attr("y", 28)
-    .attr("text-anchor", "middle").style("font-size", "15px").style("fill", "var(--text-secondary)")
-    .text(d => d.group);
 }
 
 /* ---------------- View 3: inside one race ---------------- */
