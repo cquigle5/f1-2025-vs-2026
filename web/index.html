@@ -257,6 +257,7 @@
   }
   .variety-row-label { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
   .variety-bar-value { fill: var(--text-secondary); font-size: 11px; }
+  .variety-zero-label { fill: var(--text-muted); font-size: 11px; font-style: italic; }
   .variety-legend { display: flex; gap: 16px; margin-top: 12px; }
   .footnote { font-size: 11px; color: var(--text-muted); margin-top: 10px; font-style: italic; }
   select {
@@ -1412,8 +1413,8 @@ function renderVariety(grid, races2025, races2026, N) {
   const winnerRows = mergeRows(winCounts(races2025), winCounts(races2026), k => driverName[k] || k);
   const teamRows = mergeRows(teamCounts(races2025), teamCounts(races2026), k => k);
 
-  horizontalGroupedBars(charts, "Winners", winnerRows);
-  horizontalGroupedBars(charts, "Podium teams", teamRows);
+  horizontalGroupedBars(charts, "Winners", winnerRows, "wins");
+  horizontalGroupedBars(charts, "Podium teams", teamRows, "podium finishes");
 
   const legend = cell.append("div").attr("class", "variety-legend");
   [["2025", C2025], ["2026", C2026]].forEach(([year, color]) => {
@@ -1423,7 +1424,7 @@ function renderVariety(grid, races2025, races2026, N) {
   });
 }
 
-function horizontalGroupedBars(container, title, rows) {
+function horizontalGroupedBars(container, title, rows, unitLabel) {
   const wrap = container.append("div").attr("class", "variety-chart");
   wrap.append("h4").text(title);
 
@@ -1450,10 +1451,14 @@ function horizontalGroupedBars(container, title, rows) {
 
   [["2025", C2025, "v2025"], ["2026", C2026, "v2026"]].forEach(([season, color, field]) => {
     rowsG.append("rect").attr("y", y1(season)).attr("height", y1.bandwidth())
-      .attr("x", 0).attr("width", d => x(d[field])).attr("rx", 3).attr("fill", color);
-    rowsG.append("text").attr("class", "variety-bar-value")
-      .attr("x", d => x(d[field]) + 6).attr("y", y1(season) + y1.bandwidth() / 2)
-      .attr("dy", "0.32em").text(d => d[field]);
+      .attr("x", 0).attr("width", d => x(d[field])).attr("rx", 3)
+      .attr("fill", color).style("display", d => d[field] === 0 ? "none" : null);
+    rowsG.append("text")
+      .attr("class", d => d[field] === 0 ? "variety-zero-label" : "variety-bar-value")
+      .attr("x", d => d[field] === 0 ? 0 : x(d[field]) + 6)
+      .attr("y", y1(season) + y1.bandwidth() / 2)
+      .attr("dy", "0.32em")
+      .text(d => d[field] === 0 ? `0 ${unitLabel} in ${season}` : d[field]);
   });
 }
 
