@@ -32,41 +32,105 @@
     color: var(--text-primary);
     font-family: var(--font-body);
   }
-  header {
-    max-width: 1600px;
-    margin: 0 auto;
-    padding: 40px 24px 16px;
-  }
-  header .eyebrow {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-style: italic;
-    font-size: 26px;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    margin: 0 0 2px;
-    color: var(--text-secondary);
-  }
-  header .eyebrow .y2025 { color: var(--c2025); }
-  header .eyebrow .vs { color: var(--text-muted); font-weight: 700; padding: 0 2px; }
-  header .eyebrow .y2026 { color: var(--c2026); }
-  header h1 {
-    font-family: var(--font-display);
-    font-weight: 800;
-    font-style: italic;
-    font-size: 40px;
-    text-transform: uppercase;
-    margin: 0 0 10px;
-    letter-spacing: -0.01em;
-    transform: skew(-4deg);
-    transform-origin: left;
-  }
-  header p {
-    color: var(--text-secondary);
-    font-size: 15px;
-    max-width: 900px;
-    line-height: 1.5;
+  header.hero {
+    position: relative;
+    min-height: 92vh;
+    max-width: none;
     margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    overflow: hidden;
+  }
+  .hero-corner {
+    position: absolute;
+    top: 28px;
+    left: 24px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: italic;
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    z-index: 1;
+  }
+  .hero-corner .y2025 { color: var(--c2025); }
+  .hero-corner .vs { color: var(--text-muted); padding: 0 4px; }
+  .hero-corner .y2026 { color: var(--c2026); }
+  .hero-wheel {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(74vw, 640px);
+    height: min(74vw, 640px);
+    transform: translate(-50%, -50%);
+    z-index: 0;
+    opacity: 0.95;
+  }
+  .hero-wheel svg { width: 100%; height: 100%; display: block; }
+  .tread-ring { fill: none; stroke: var(--gridline); }
+  .hub { fill: var(--c2026); }
+  .hub-bolt { fill: var(--page); }
+  .sidewall-text {
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.35em;
+    fill: var(--text-muted);
+    text-transform: uppercase;
+  }
+  .hero-content {
+    position: relative;
+    z-index: 1;
+    max-width: 1000px;
+    padding: 90px 24px 0;
+  }
+  .hero-kicker {
+    font-size: 12px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin: 0 0 20px;
+  }
+  .hero-title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-style: italic;
+    text-transform: uppercase;
+    font-size: clamp(42px, 8vw, 92px);
+    line-height: 1.02;
+    letter-spacing: -0.01em;
+    margin: 0 0 24px;
+    color: var(--text-primary);
+  }
+  .hero-title .accent { color: var(--c2026); }
+  .hero-sub {
+    color: var(--text-secondary);
+    font-size: 16px;
+    line-height: 1.6;
+    max-width: 620px;
+    margin: 0 auto;
+  }
+  .hero-scroll {
+    position: absolute;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1;
+    font-size: 13px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  @media (max-width: 700px) {
+    header.hero { min-height: 100vh; }
+    .hero-wheel { width: min(88vw, 520px); height: min(88vw, 520px); }
+    .hero-content { padding-top: 70px; }
+    .hero-scroll { white-space: normal; max-width: 280px; text-align: center; bottom: 20px; }
   }
   main {
     max-width: 1600px;
@@ -456,11 +520,38 @@
   .referee-next { margin-top: 6px; }
 </style>
 
-<header>
-  <p class="eyebrow"><span class="y2025">2025</span><span class="vs">vs.</span><span class="y2026">2026</span></p>
-  <h1>Did regulation changes improve racing?</h1>
-  <p>Scroll on &mdash; the answer depends on what you measure, starting with seventy-five years
-     of rule changes before either season even began.</p>
+<header class="hero">
+  <p class="hero-corner"><span class="y2025">2025</span><span class="vs">vs</span><span class="y2026">2026</span></p>
+
+  <div class="hero-wheel" aria-hidden="true">
+    <svg viewBox="0 0 600 600">
+      <circle class="tread-ring" cx="300" cy="300" r="295"/>
+      <circle class="tread-ring" cx="300" cy="300" r="268"/>
+      <circle class="tread-ring" cx="300" cy="300" r="241"/>
+      <circle class="tread-ring" cx="300" cy="300" r="214"/>
+      <circle class="tread-ring" cx="300" cy="300" r="187"/>
+      <circle class="tread-ring" cx="300" cy="300" r="160"/>
+      <circle class="tread-ring" cx="300" cy="300" r="133"/>
+      <path id="sidewallArc" fill="none"
+            d="M 60,300 A 240,240 0 1 1 540,300 A 240,240 0 1 1 60,300"/>
+      <text class="sidewall-text">
+        <textPath href="#sidewallArc" startOffset="2%">
+          FIA TECHNICAL REGULATIONS &#183; 2025 VS 2026 &#183; SAME GRID, NEW RULES &#183;
+        </textPath>
+      </text>
+      <circle class="hub" cx="300" cy="300" r="96"/>
+      <circle class="hub-bolt" cx="300" cy="300" r="5"/>
+    </svg>
+  </div>
+
+  <div class="hero-content">
+    <p class="hero-kicker">A season-on-season regulation study</p>
+    <h1 class="hero-title">Did regulation<br>changes improve<br><span class="accent">racing?</span></h1>
+    <p class="hero-sub">The answer depends on what you measure &mdash; two seasons, matched
+       circuit for circuit, with seventy-five years of rulebook history behind them.</p>
+  </div>
+
+  <p class="hero-scroll">scroll to drop into seventy-five years of rule changes &darr;</p>
 </header>
 
 <main>
