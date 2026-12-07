@@ -113,19 +113,15 @@ def build_season_output(year):
         return None
 
     ranked = sorted(cumulative.items(), key=lambda kv: kv[1]["points"], reverse=True)
-    (p1_abbr, p1_info), (p2_abbr, p2_info) = ranked[0], ranked[1]
+    p1_abbr = ranked[0][0]
+    p2_abbr = ranked[1][0]
 
-    series_p1, series_p2, gap = [], [], []
-    for r in rounds_out:
-        pts1 = r["standings"].get(p1_abbr, 0.0)
-        pts2 = r["standings"].get(p2_abbr, 0.0)
-        series_p1.append(pts1)
-        series_p2.append(pts2)
-        gap.append(round(pts1 - pts2, 1))
-
-    # Mathematically decided: the earliest round after which the gap always
-    # exceeds every point the runner-up could still theoretically score
-    # (winning every remaining race + sprint for the rest of the season).
+    # Mathematically decided: the earliest round after which the EVENTUAL
+    # CHAMPION's lead exceeds every point that every single rival (not just
+    # the final runner-up) could still theoretically score -- winning every
+    # remaining race + sprint for the rest of the season. A rival who faded
+    # out of the final top two can still be the one who kept the title alive
+    # for a while (e.g. a title leader who finishes the season 3rd).
     remaining_max = [0.0] * len(rounds_out)
     running = 0.0
     for i in range(len(rounds_out) - 1, -1, -1):
@@ -133,19 +129,38 @@ def build_season_output(year):
         running += rounds_out[i]["maxPoints"]
 
     last_open = -1  # index of the last round the title was still mathematically open
-    for i in range(len(rounds_out)):
-        if gap[i] <= remaining_max[i]:
+    for i, r in enumerate(rounds_out):
+        champ_pts = r["standings"].get(p1_abbr, 0.0)
+        still_open = any(
+            abbr != p1_abbr and (champ_pts - pts) <= remaining_max[i]
+            for abbr, pts in r["standings"].items()
+        )
+        if still_open:
             last_open = i
     decided_round = rounds_out[last_open + 1]["round"] if last_open < len(rounds_out) - 1 else None
 
+    # Who to actually show on the chart: the final top two, plus anyone else
+    # who held the championship lead at the end of at least one round --
+    # otherwise a driver who led for months but faded late (e.g. finished
+    # 3rd) would vanish from the story entirely.
+    ever_led = set()
+    for r in rounds_out:
+        ever_led.add(max(r["standings"].items(), key=lambda kv: kv[1])[0])
+    contender_abbrs = {p1_abbr, p2_abbr} | ever_led
+    contenders = [(abbr, info) for abbr, info in ranked if abbr in contender_abbrs][:3]
+
+    drivers_out = []
+    for abbr, info in contenders:
+        points = [r["standings"].get(abbr, 0.0) for r in rounds_out]
+        drivers_out.append({
+            "abbr": abbr, "name": info["name"], "team": info["team"],
+            "finalPoints": info["points"], "points": points,
+        })
+
     return {
-        "driver1": {"abbr": p1_abbr, "name": p1_info["name"], "team": p1_info["team"], "finalPoints": p1_info["points"]},
-        "driver2": {"abbr": p2_abbr, "name": p2_info["name"], "team": p2_info["team"], "finalPoints": p2_info["points"]},
+        "drivers": drivers_out,
         "rounds": [r["round"] for r in rounds_out],
         "eventNames": [r["eventName"] for r in rounds_out],
-        "driver1Points": series_p1,
-        "driver2Points": series_p2,
-        "gap": gap,
         "decidedRound": decided_round,
         "totalRounds": len(rounds_out),
     }
@@ -174,8 +189,8 @@ def main():
             log(f"{year}: no data, skipping")
             continue
         output[str(year)] = result
-        log(f"{year}: title fight was {result['driver1']['name']} ({result['driver1']['finalPoints']}) "
-            f"vs {result['driver2']['name']} ({result['driver2']['finalPoints']}), "
+        standings_str = ", ".join(f"{d['name']} ({d['finalPoints']})" for d in result["drivers"])
+        log(f"{year}: title fight was {standings_str}, "
             f"decided at round {result['decidedRound']} of {result['totalRounds']}")
 
     with open(out_path, "w") as f:

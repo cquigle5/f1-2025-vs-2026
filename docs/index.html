@@ -24,6 +24,7 @@
     --c2026: #e10600;      /* 2026: F1 red */
     --c2025-soft: rgba(245,245,242,0.35);
     --c2026-soft: rgba(225,6,0,0.35);
+    --contender: #d9a94c;  /* a third driver who led the championship at some point but faded out of the final top two */
   }
   * { box-sizing: border-box; }
   body {
@@ -244,6 +245,22 @@
   .title-fight-legend { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .tf-key { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
   .tf-swatch { width: 14px; height: 4px; border-radius: 2px; flex: none; }
+  .title-fight-panels { display: flex; gap: 28px; }
+  .title-fight-panel { flex: 1 1 0; min-width: 0; }
+  .title-fight-panel h4 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+  .tf-lead-note { font-size: 11px; color: var(--text-muted); margin: 8px 0 0; }
+  .tf-decided-note { font-size: 12px; color: var(--text-secondary); margin: 2px 0 0; }
+  @media (max-width: 700px) {
+    .title-fight-panels { flex-direction: column; gap: 20px; }
+  }
   .variety-charts { display: flex; gap: 28px; }
   .variety-chart { flex: 1 1 0; min-width: 0; }
   .variety-chart h4 {
@@ -684,6 +701,8 @@
 const COLOR = { 2025: "var2025", 2026: "var2026" };
 const C2025 = "#f5f5f2";
 const C2026 = "#e10600";
+const C2025_SOFT = "rgba(245,245,242,0.55)";
+const C2026_SOFT = "rgba(225,6,0,0.55)";
 
 const TEAM_COLORS = {
   "Ferrari": "#E8002D",
@@ -1288,10 +1307,12 @@ function renderLenses(races, paired, championship) {
   renderTitleFight(championship);
 }
 
-// Suspense, quantified: the points gap between the top two drivers in the
-// final standings, after every round -- computed from real race+sprint
-// results (see scripts/fetch_championship.py), not hardcoded. Closer to
-// zero = closer title fight; crossing zero = the points lead changed hands.
+// Suspense, quantified: cumulative championship points, after every round,
+// for every driver who held the championship lead at some point in the
+// season -- not just the two who finished 1st/2nd. A leader who faded to
+// third late in the year (Piastri in 2025, Russell in 2026) still shows up,
+// so the chart doesn't imply the eventual champion led the whole way.
+// Computed from real race+sprint results (see scripts/fetch_championship.py).
 function renderTitleFight(championship) {
   const container = d3.select("#title-fight").html("");
   const s25 = championship && championship["2025"];
@@ -1304,76 +1325,105 @@ function renderTitleFight(championship) {
 
   container.append("h3").text("Suspense: the title fight");
   container.append("p").attr("class", "lens-sub")
-    .text("Points gap between the top two drivers in the final standings, after each round. Closer to zero means a closer title fight; a line crossing zero means the points lead changed hands.");
+    .text("Cumulative points for every driver who held the championship lead at some point that season, after each round. A line overtaking another means the points lead changed hands.");
 
-  const vbW = 1200, vbH = 420;
-  const margin = { top: 20, right: 56, bottom: 36, left: 50 };
+  const panels = container.append("div").attr("class", "title-fight-panels");
+  drawPanel(panels, "2025", s25, C2025, C2025_SOFT);
+  drawPanel(panels, "2026", s26, C2026, C2026_SOFT);
+}
+
+function drawPanel(container, year, season, champColor, runnerUpColor) {
+  const panel = container.append("div").attr("class", "title-fight-panel");
+  panel.append("h4").text(year);
+
+  const vbW = 560, vbH = 320;
+  const margin = { top: 12, right: 50, bottom: 32, left: 44 };
   const w = vbW - margin.left - margin.right;
   const h = vbH - margin.top - margin.bottom;
-  const svg = container.append("svg").attr("viewBox", `0 0 ${vbW} ${vbH}`)
+  const svg = panel.append("svg").attr("viewBox", `0 0 ${vbW} ${vbH}`)
     .style("width", "100%").style("height", "auto").style("display", "block");
   const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-  const maxRound = Math.max(d3.max(s25.rounds), d3.max(s26.rounds));
-  const maxAbsGap = Math.max(d3.max(s25.gap, Math.abs), d3.max(s26.gap, Math.abs), 1) * 1.15;
+  const maxRound = d3.max(season.rounds);
+  const maxPts = d3.max(season.drivers, d => d.finalPoints) * 1.08;
 
   const x = d3.scaleLinear().domain([1, maxRound]).range([0, w]);
-  const y = d3.scaleLinear().domain([-maxAbsGap, maxAbsGap]).range([h, 0]);
+  const y = d3.scaleLinear().domain([0, maxPts]).range([h, 0]);
 
   g.append("g").attr("class", "axis grid-y")
-    .call(d3.axisLeft(y).ticks(6).tickSize(-w).tickFormat(""));
-  g.append("line").attr("class", "zero-line")
-    .attr("x1", 0).attr("x2", w).attr("y1", y(0)).attr("y2", y(0));
+    .call(d3.axisLeft(y).ticks(5).tickSize(-w).tickFormat(""));
   g.append("g").attr("class", "axis")
-    .call(d3.axisLeft(y).ticks(6));
+    .call(d3.axisLeft(y).ticks(5));
   g.append("g").attr("class", "axis")
     .attr("transform", `translate(0,${h})`)
-    .call(d3.axisBottom(x).ticks(Math.min(maxRound, 12)).tickFormat(d3.format("d")));
-  g.append("text").attr("x", -margin.left + 12).attr("y", -8)
-    .style("font-size", "11px").style("fill", "var(--text-muted)").text("points gap");
-  g.append("text").attr("x", w).attr("y", h + 30).attr("text-anchor", "end")
+    .call(d3.axisBottom(x).ticks(Math.min(maxRound, 10)).tickFormat(d3.format("d")));
+  g.append("text").attr("x", w).attr("y", h + 28).attr("text-anchor", "end")
     .style("font-size", "11px").style("fill", "var(--text-muted)").text("round");
 
   const line = d3.line().x((d, i) => x(i + 1)).y(d => y(d));
+  // Index 0 is always the eventual champion, index 1 the final runner-up --
+  // drivers[] is sorted by final points. A 3rd entry only appears when
+  // someone else led the championship at some point and later fell to 3rd.
+  const colors = [champColor, runnerUpColor, "var(--contender)"];
+  const dashes = [null, null, "4,3"];
 
-  function drawSeries(season, color) {
-    g.append("path").datum(season.gap).attr("class", "tf-line")
-      .attr("fill", "none").attr("stroke", color).attr("stroke-width", 2.5).attr("d", line);
-    g.selectAll(null).data(season.gap).join("circle")
-      .attr("cx", (d, i) => x(i + 1)).attr("cy", d => y(d)).attr("r", 2.5).attr("fill", color);
+  season.drivers.forEach((d, i) => {
+    g.append("path").datum(d.points).attr("class", "tf-line")
+      .attr("fill", "none").attr("stroke", colors[i]).attr("stroke-width", 2.5)
+      .attr("stroke-dasharray", dashes[i]).attr("d", line);
 
-    if (season.decidedRound) {
+    if (i === 0 && season.decidedRound) {
       const idx = season.rounds.indexOf(season.decidedRound);
       if (idx >= 0) {
         g.append("circle").attr("class", "tf-decided-marker")
-          .attr("cx", x(season.decidedRound)).attr("cy", y(season.gap[idx])).attr("r", 6)
-          .attr("fill", "none").attr("stroke", color).attr("stroke-width", 1.5);
+          .attr("cx", x(season.decidedRound)).attr("cy", y(d.points[idx])).attr("r", 6)
+          .attr("fill", "none").attr("stroke", colors[i]).attr("stroke-width", 1.5);
       }
     }
 
-    const lastIdx = season.gap.length - 1;
+    const lastIdx = d.points.length - 1;
     g.append("text").attr("class", "tf-end-label")
-      .attr("x", x(season.rounds[lastIdx]) + 8).attr("y", y(season.gap[lastIdx]))
-      .attr("dy", "0.32em").style("fill", color)
-      .text(season.driver1.abbr);
-  }
-  drawSeries(s25, C2025);
-  drawSeries(s26, C2026);
-
-  const legend = container.append("div").attr("class", "title-fight-legend");
-  [
-    { s: s25, color: C2025, year: "2025" },
-    { s: s26, color: C2026, year: "2026" },
-  ].forEach(({ s, color, year }) => {
-    const row = legend.append("div").attr("class", "tf-key");
-    row.append("span").attr("class", "tf-swatch").style("background", color);
-    const decidedText = s.decidedRound
-      ? (s.decidedRound === s.totalRounds ? "the final round" : `round ${s.decidedRound} of ${s.totalRounds} (${s.eventNames[s.rounds.indexOf(s.decidedRound)]})`)
-      : "not yet decided";
-    row.append("span").text(
-      `${year}: ${s.driver1.name} (${s.driver1.finalPoints}) vs ${s.driver2.name} (${s.driver2.finalPoints}) — decided at ${decidedText}`
-    );
+      .attr("x", x(season.rounds[lastIdx]) + 6).attr("y", y(d.points[lastIdx]))
+      .attr("dy", "0.32em").style("fill", colors[i]).style("font-size", "11px")
+      .text(d.abbr);
   });
+
+  const legend = panel.append("div").attr("class", "title-fight-legend");
+  season.drivers.forEach((d, i) => {
+    const row = legend.append("div").attr("class", "tf-key");
+    row.append("span").attr("class", "tf-swatch").style("background", colors[i])
+      .style("border-bottom", dashes[i] ? `2px dashed ${colors[i]}` : null);
+    row.append("span").text(`${d.name} (${d.finalPoints})`);
+  });
+
+  const decidedText = season.decidedRound
+    ? (season.decidedRound === season.totalRounds ? "the final round" : `round ${season.decidedRound} of ${season.totalRounds} (${season.eventNames[season.rounds.indexOf(season.decidedRound)]})`)
+    : "not yet decided";
+  panel.append("p").attr("class", "tf-decided-note").text(`Decided at ${decidedText}.`);
+
+  const spans = leadSpans(season);
+  if (spans.length > 1) {
+    const text = spans.map(s => `${s.name} (round${s.from === s.to ? "" : "s"} ${s.from === s.to ? s.from : `${s.from}–${s.to}`})`).join(" → ");
+    panel.append("p").attr("class", "tf-lead-note").text(`Led: ${text}`);
+  }
+}
+
+// Contiguous spans of who was actually leading the championship overall,
+// round by round -- so a chart reader can see at a glance that the eventual
+// champion didn't necessarily lead from the start.
+function leadSpans(season) {
+  const spans = [];
+  for (let i = 0; i < season.rounds.length; i++) {
+    const leader = season.drivers.reduce((a, b) => (b.points[i] > a.points[i] ? b : a));
+    const round = season.rounds[i];
+    const last = spans[spans.length - 1];
+    if (last && last.abbr === leader.abbr) {
+      last.to = round;
+    } else {
+      spans.push({ abbr: leader.abbr, name: leader.name, from: round, to: round });
+    }
+  }
+  return spans;
 }
 
 // Variety: who actually won, and which teams actually stood on the podium
