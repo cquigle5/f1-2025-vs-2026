@@ -225,7 +225,8 @@
   .stat-tile { flex: 1 1 200px; }
   .stat-tile .stat-season { font-size: 14px; color: var(--text-secondary); margin-bottom: 4px; }
   .stat-tile .stat-value { font-family: var(--font-display); font-size: 48px; font-weight: 800; font-style: italic; }
-  .stat-tile .stat-caption { font-size: 13px; color: var(--text-muted); margin-top: 6px; max-width: 220px; }
+  .stat-tile .suspense-track { margin-top: 14px; max-width: 280px; }
+  .stat-tile .stat-caption { font-size: 13px; color: var(--text-muted); margin-top: 10px; max-width: 220px; }
   .footnote { font-size: 11px; color: var(--text-muted); margin-top: 10px; font-style: italic; }
   select {
     font-family: var(--font-body);
@@ -301,6 +302,7 @@
   @media (max-width: 700px) {
     .lenses-grid { grid-template-columns: 1fr; }
     .toolbar { align-items: flex-start; }
+    .stat-row { flex-direction: column; align-items: flex-start; gap: 22px; }
   }
 
   /* ---------------- scroll-reveal ---------------- */
@@ -1262,7 +1264,10 @@ function renderLenses(races, paired) {
     { group: "Podium teams", "2025": teams2025, "2026": teams2026 },
   ]);
 
-  // Suspense: hardcoded from season results
+  // Suspense: hardcoded from season results (full real calendars, incl. the
+  // 2026 round FastF1 mislabels -- see EXCLUDED_LOCATIONS in fetch_races.py --
+  // which still counts as a real race for this tally even though it's left
+  // out of the paired pass-count analysis).
   const suspenseCell = grid.append("div").attr("class", "lens-cell");
   suspenseCell.append("h3").text("Suspense");
   suspenseCell.append("p").attr("class", "lens-sub").text("Races run before the title was mathematically decided (from season results)");
@@ -1270,11 +1275,38 @@ function renderLenses(races, paired) {
   const tile25 = row.append("div").attr("class", "stat-tile");
   tile25.append("div").attr("class", "stat-season").style("color", C2025).text("2025");
   tile25.append("div").attr("class", "stat-value").text("24 of 24");
+  suspenseTrack(tile25, 24, 24, C2025);
   tile25.append("div").attr("class", "stat-caption").text("Decided at the final round");
   const tile26 = row.append("div").attr("class", "stat-tile");
   tile26.append("div").attr("class", "stat-season").style("color", C2026).text("2026");
   tile26.append("div").attr("class", "stat-value").text("19 of 23");
+  suspenseTrack(tile26, 23, 19, C2026);
   tile26.append("div").attr("class", "stat-caption").text("Decided at the Mexico City Grand Prix");
+}
+
+// A row of per-round ticks: filled = race run while the title was still
+// mathematically open, outlined = run after it was already clinched.
+function suspenseTrack(tile, total, decided, color) {
+  const w = 320, h = 34, gap = 3;
+  const barW = (w - gap * (total - 1)) / total;
+  const svg = tile.append("svg").attr("class", "suspense-track")
+    .attr("viewBox", `0 0 ${w} ${h}`)
+    .style("width", "100%").style("height", "auto").style("display", "block");
+  for (let i = 0; i < total; i++) {
+    const clinchedYet = i < decided;
+    svg.append("rect")
+      .attr("x", i * (barW + gap)).attr("y", 10).attr("width", barW).attr("height", 16).attr("rx", 2)
+      .attr("fill", clinchedYet ? color : "none")
+      .attr("fill-opacity", clinchedYet ? 1 : 1)
+      .attr("stroke", clinchedYet ? "none" : "var(--gridline)")
+      .attr("stroke-width", clinchedYet ? 0 : 1);
+  }
+  if (decided < total) {
+    const markerX = (decided - 1) * (barW + gap) + barW / 2;
+    svg.append("path")
+      .attr("d", `M${markerX - 5},4 L${markerX + 5},4 L${markerX},10 Z`)
+      .attr("fill", color);
+  }
 }
 
 function miniBarCell(grid, title, sub, bars) {
