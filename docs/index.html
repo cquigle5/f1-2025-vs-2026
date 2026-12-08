@@ -490,6 +490,8 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
   }
+  .claim-year-2025 { color: var(--c2025); }
+  .claim-year-2026 { color: #ff5c5c; }
   .claim-number {
     font-family: var(--font-display);
     font-weight: 800;
@@ -505,10 +507,10 @@
     font-weight: 700;
     font-style: italic;
     font-size: 20px;
-    color: var(--c2026);
+    color: #ff5c5c;
     margin-bottom: 16px;
   }
-  .claim-slider-row { display: flex; align-items: center; gap: 14px; width: 100%; }
+  .claim-slider-row { display: flex; align-items: center; gap: 14px; max-width: 560px; }
   .claim-slider-row input[type="range"] {
     flex: 1 1 auto;
     accent-color: var(--c2026);
@@ -700,12 +702,12 @@
     <p class="takeaway">Before the definition of "overtake" even enters it, a season-to-date headline is only as solid as how many races it's built from. Drag the slider.</p>
     <div class="claim-counter">
       <div class="claim-col">
-        <span class="claim-year" style="color:var(--c2025)">2025</span>
+        <span class="claim-year claim-year-2025">2025</span>
         <span class="claim-number" id="claim-from">&ndash;</span>
       </div>
       <span class="claim-arrow">&rarr;</span>
       <div class="claim-col">
-        <span class="claim-year" style="color:var(--c2026)">2026</span>
+        <span class="claim-year claim-year-2026">2026</span>
         <span class="claim-number" id="claim-to">&ndash;</span>
       </div>
       <span class="claim-label" id="claim-label">loose overtakes, first 3 races of each season</span>
