@@ -16,10 +16,10 @@
     "2020": 60.61538461538461,
     "2021": 52.625,
     "2022": 69.1875,
-    "2023": 72.78571428571429,
-    "2024": null,
-    "2025": null,
-    "2026": null
+    "2023": 78.17647058823529,
+    "2024": 70.26315789473684,
+    "2025": 77.47058823529412,
+    "2026": 54.89473684210526
   },
   "notes": [
     "2019: skipped wet races - 2019 Monaco Grand Prix, 2019 German Grand Prix, 2019 Russian Grand Prix",
@@ -27,8 +27,8 @@
     "2021: skipped wet races - 2021 Emilia Romagna Grand Prix, 2021 Austrian Grand Prix, 2021 Hungarian Grand Prix, 2021 Belgian Grand Prix, 2021 Russian Grand Prix, 2021 Qatar Grand Prix",
     "2022: skipped wet races - 2022 Miami Grand Prix, 2022 Monaco Grand Prix, 2022 British Grand Prix, 2022 Hungarian Grand Prix, 2022 Singapore Grand Prix, 2022 Japanese Grand Prix",
     "2023: skipped wet races - 2023 Monaco Grand Prix, 2023 Austrian Grand Prix, 2023 Belgian Grand Prix, 2023 Dutch Grand Prix, 2023 S\u00e3o Paulo Grand Prix",
-    "2023: weather unknown, assumed dry - 2023 Qatar Grand Prix, 2023 United States Grand Prix, 2023 Mexico City Grand Prix",
-    "2023: failed to load - 2023 Qatar Grand Prix, 2023 United States Grand Prix, 2023 Mexico City Grand Prix",
-    "Rate-limited partway through 2024; stopped early and kept prior values for 2024 onward. Rerun this script once FastF1's hourly API limit window clears to continue."
+    "2024: skipped wet races - 2024 Canadian Grand Prix, 2024 Spanish Grand Prix, 2024 Austrian Grand Prix, 2024 British Grand Prix, 2024 S\u00e3o Paulo Grand Prix",
+    "2025: skipped wet races - 2025 Australian Grand Prix, 2025 Miami Grand Prix, 2025 Canadian Grand Prix, 2025 British Grand Prix, 2025 Belgian Grand Prix, 2025 Singapore Grand Prix",
+    "2026: skipped wet races - 2026 Miami Grand Prix, 2026 Dutch Grand Prix, 2026 S\u00e3o Paulo Grand Prix"
   ]
 }
