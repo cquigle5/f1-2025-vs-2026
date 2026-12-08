@@ -1119,28 +1119,56 @@ const DRIVER_FULL_NAMES = {
   LIN: "Arvid Lindblad", COL: "Franco Colapinto", PER: "Sergio Pérez", BOT: "Valtteri Bottas",
 };
 
-const TEAM_TIER = {
-  "McLaren": 1, "Ferrari": 1, "Mercedes": 1, "Red Bull Racing": 1,
-  "Aston Martin": 2, "Williams": 2, "Alpine": 2, "Racing Bulls": 2,
-  "Haas F1 Team": 3, "Kick Sauber": 3, "Audi": 3, "Cadillac": 3,
-};
-
 function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
 
-/** Car-pace handicap: a front-running car (tier 1) tends to gain, a backmarker
- * (tier 3) tends to lose places on raw pace alone, independent of the call made. */
-function tierShift(tier) { return tier === 1 ? 1 : tier === 3 ? -1 : 0; }
+/** Every team's car-pace strength, grounded in this project's own lap-by-lap data:
+ * the average classified position each team's cars actually ran at, across every
+ * race that season -- not a hand-picked tier. */
+function computeTeamStrength(races, season) {
+  const totals = new Map();
+  races.filter(r => r.season === season).forEach(race => {
+    const lastLap = new Map();
+    race.driverLaps.forEach(l => {
+      const prev = lastLap.get(l.driver);
+      if (!prev || l.lap > prev.lap) lastLap.set(l.driver, l);
+    });
+    lastLap.forEach((l, abbr) => {
+      const team = race.driverTeams[abbr];
+      if (!team) return;
+      if (!totals.has(team)) totals.set(team, { sum: 0, n: 0 });
+      const t = totals.get(team);
+      t.sum += l.position;
+      t.n += 1;
+    });
+  });
+  const avgFinish = new Map();
+  totals.forEach((t, team) => avgFinish.set(team, t.sum / t.n));
+
+  const vals = [...avgFinish.values()];
+  const best = Math.min(...vals);
+  const worst = Math.max(...vals);
+  const shift = new Map();
+  avgFinish.forEach((avg, team) => {
+    const strength = worst === best ? 0 : ((worst - avg) / (worst - best) - 0.5) * 3; // ~ -1.5 .. +1.5
+    shift.set(team, strength);
+  });
+  return { avgFinish, shift };
+}
+
+/** Car-pace handicap: a stronger car tends to gain, a weaker one tends to lose
+ * places on raw pace alone, independent of the call made. */
+function tierShift(shift) { return Math.round(shift); }
 
 /** Risky options: the fail chance and the pace shift both widen for a weaker car --
- * a backmarker can't make a risky move stick as often, and even a clean move is
- * fighting a slower car. positive = gain places. */
-function tieredRisky(tier, failProb, failRange, gainRange) {
-  const riskProb = tier === 1 ? Math.max(0.05, failProb - 0.1)
-    : tier === 3 ? Math.min(0.6, failProb + 0.15) : failProb;
-  const shift = tierShift(tier);
+ * it can't make a risky move stick as often, and even a clean move is fighting a
+ * slower car. positive = gain places. */
+function tieredRisky(shift, failProb, failRange, gainRange) {
+  const riskProb = clamp(failProb - shift * 0.12, 0.05, 0.6);
+  const s = tierShift(shift);
   return Math.random() < riskProb
-    ? -randInt(failRange[0], failRange[1]) + Math.min(0, shift)
-    : randInt(gainRange[0], gainRange[1]) + shift;
+    ? -randInt(failRange[0], failRange[1]) + Math.min(0, s)
+    : randInt(gainRange[0], gainRange[1]) + s;
 }
 
 /** Each decision resolves a position change for the user's car: positive = gain places. */
@@ -1151,11 +1179,11 @@ const DECISIONS = [
     options: [
       {
         label: "Attack into Turn 1", sub: "Dive for the inside line and take the risk.",
-        resolve: tier => tieredRisky(tier, 0.25, [2, 4], [0, 3]),
+        resolve: shift => tieredRisky(shift, 0.25, [2, 4], [0, 3]),
       },
       {
         label: "Hold your line", sub: "Keep it clean and bank the position you started in.",
-        resolve: tier => randInt(-1, 1) + tierShift(tier),
+        resolve: shift => randInt(-1, 1) + tierShift(shift),
       },
     ],
   },
@@ -1165,11 +1193,11 @@ const DECISIONS = [
     options: [
       {
         label: "Push now", sub: "Use the fresh tyres to close the gap while they last.",
-        resolve: tier => tieredRisky(tier, 0.2, [1, 2], [1, 3]),
+        resolve: shift => tieredRisky(shift, 0.2, [1, 2], [1, 3]),
       },
       {
         label: "Settle into a pace", sub: "Protect the tyres for a stronger run later.",
-        resolve: tier => randInt(-1, 1) + tierShift(tier),
+        resolve: shift => randInt(-1, 1) + tierShift(shift),
       },
     ],
   },
@@ -1179,11 +1207,11 @@ const DECISIONS = [
     options: [
       {
         label: "Pit now for the undercut", sub: "Fresh tyres, and first use of the gap.",
-        resolve: tier => tieredRisky(tier, 0.2, [1, 2], [1, 3]),
+        resolve: shift => tieredRisky(shift, 0.2, [1, 2], [1, 3]),
       },
       {
         label: "Stay out, extend the stint", sub: "Keep track position, bank tyre life for later.",
-        resolve: tier => randInt(-1, 2) + tierShift(tier),
+        resolve: shift => randInt(-1, 2) + tierShift(shift),
       },
     ],
   },
@@ -1193,11 +1221,11 @@ const DECISIONS = [
     options: [
       {
         label: "Pit under the VSC", sub: "A near-free stop, if the crew nails it.",
-        resolve: tier => tieredRisky(tier, 0.15, [1, 2], [1, 4]),
+        resolve: shift => tieredRisky(shift, 0.15, [1, 2], [1, 4]),
       },
       {
         label: "Stay out, protect the lead", sub: "Keep the position, but on ageing tyres.",
-        resolve: tier => randInt(-2, 1) + tierShift(tier),
+        resolve: shift => randInt(-2, 1) + tierShift(shift),
       },
     ],
   },
@@ -1207,11 +1235,11 @@ const DECISIONS = [
     options: [
       {
         label: "Defend hard into the chicane", sub: "Hold the inside line, whatever it takes.",
-        resolve: tier => tieredRisky(tier, 0.2, [2, 3], [0, 2]),
+        resolve: shift => tieredRisky(shift, 0.2, [2, 3], [0, 2]),
       },
       {
         label: "Play it safe", sub: "Protect the position without the risk of contact.",
-        resolve: tier => randInt(-1, 1) + tierShift(tier),
+        resolve: shift => randInt(-1, 1) + tierShift(shift),
       },
     ],
   },
@@ -1223,11 +1251,12 @@ function logLine(decision, gain, pos) {
   return `${decision.lapLabel}: <span class="${cls}">${verb}</span> &mdash; now P${pos}.`;
 }
 
-function resultFlavor(pos, tier) {
-  if (pos === 1) return tier === 3 ? "A win the car had no business taking — a weekend to remember." : "A win. Everything came together.";
-  if (pos <= 3) return tier === 3 ? "A podium that defied the car's raw pace. Inspired drive." : "On the podium — a strong day at the office.";
-  if (pos <= 10) return tier === 1 ? "Points, but a quiet day for a car built to fight at the front." : "Points on the board.";
-  return tier === 1 ? "Outside the points — a bad day undid a car that deserved better." : "Outside the points, but every lap is data for next time.";
+function resultFlavor(pos, shift) {
+  const weak = shift <= -0.75, strong = shift >= 0.75;
+  if (pos === 1) return weak ? "A win the car had no business taking — a weekend to remember." : "A win. Everything came together.";
+  if (pos <= 3) return weak ? "A podium that defied the car's raw pace. Inspired drive." : "On the podium — a strong day at the office.";
+  if (pos <= 10) return strong ? "Points, but a quiet day for a car built to fight at the front." : "Points on the board.";
+  return strong ? "Outside the points — a bad day undid a car that deserved better." : "Outside the points, but every lap is data for next time.";
 }
 
 function renderStrategyGame(races) {
@@ -1255,6 +1284,12 @@ function renderStrategyGame(races) {
 
   const body = panel.append("div");
   const state = { season: 2025, team: null, driverAbbr: null };
+
+  const strengthBySeason = new Map();
+  function strengthFor(season) {
+    if (!strengthBySeason.has(season)) strengthBySeason.set(season, computeTeamStrength(races, season));
+    return strengthBySeason.get(season);
+  }
 
   function renderPicker() {
     body.html("");
@@ -1300,12 +1335,13 @@ function renderStrategyGame(races) {
   }
 
   function startRace() {
-    const tier = TEAM_TIER[state.team] || 2;
-    const startPos = tier === 1 ? randInt(1, 6) : tier === 3 ? randInt(12, 20) : randInt(5, 15);
+    const { avgFinish, shift } = strengthFor(state.season);
+    const teamAvg = avgFinish.get(state.team) ?? 10.5;
+    const startPos = clamp(Math.round(teamAvg + randInt(-3, 3)), 1, 20);
     const run = {
       season: state.season,
       team: state.team,
-      tier,
+      shift: shift.get(state.team) ?? 0,
       abbr: state.driverAbbr,
       name: DRIVER_FULL_NAMES[state.driverAbbr] || state.driverAbbr,
       pos: startPos,
@@ -1343,7 +1379,7 @@ function renderStrategyGame(races) {
   }
 
   function applyChoice(run, decision, opt) {
-    const rawGain = opt.resolve(run.tier);
+    const rawGain = opt.resolve(run.shift);
     const oldPos = run.pos;
     const newPos = Math.max(1, Math.min(20, oldPos - rawGain));
     const actualGain = oldPos - newPos;
@@ -1366,7 +1402,7 @@ function renderStrategyGame(races) {
     const reveal = body.append("div").attr("class", "sim-reveal");
     reveal.append("div").attr("class", "final-line")
       .html(`Chequered flag: <b>${run.name} finishes P${run.pos}.</b>`);
-    reveal.append("div").text(resultFlavor(run.pos, run.tier));
+    reveal.append("div").text(resultFlavor(run.pos, run.shift));
 
     const again = body.append("div").attr("class", "sim-again-row");
     again.append("button").text("↻ Run it again (same driver)").on("click", () => startRace());
