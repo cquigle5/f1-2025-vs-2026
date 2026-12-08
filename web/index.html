@@ -284,7 +284,7 @@
   .variety-legend { display: flex; gap: 16px; margin-top: 12px; }
   .variety-pos-icon { display: inline-flex; flex-direction: column; gap: 2px; width: 14px; flex: none; }
   .variety-pos-row { height: 4px; border-radius: 2px; background: var(--text-secondary); }
-  .variety-pos-row.variety-pos-bottom { opacity: 0.45; }
+  .variety-pos-row.variety-pos-bottom { background: var(--text-muted); }
   .footnote { font-size: 11px; color: var(--text-muted); margin-top: 10px; font-style: italic; }
   select {
     font-family: var(--font-body);
@@ -1993,11 +1993,15 @@ function renderVariety(grid, races2025, races2026, N) {
       .sort((a, b) => (b.v2025 + b.v2026) - (a.v2025 + a.v2026));
   }
 
+  // 2026 bars use a lightened tint of the same team color, so a team is
+  // recognizable at a glance (same hue) while the two seasons still read
+  // as visually distinct (primary vs. lighter secondary shade).
+  const secondary = hex => shade(hex, 0.4);
   const win2025 = winCounts(races2025), win2026 = winCounts(races2026);
   const winnerRows = mergeRows(win2025.counts, win2026.counts, k => driverName[k] || k,
-    k => teamColor(win2025.teamOf.get(k)), k => teamColor(win2026.teamOf.get(k)));
+    k => teamColor(win2025.teamOf.get(k)), k => secondary(teamColor(win2026.teamOf.get(k))));
   const teamRows = mergeRows(teamCounts(races2025), teamCounts(races2026), k => k,
-    k => teamColor(k), k => teamColor(k));
+    k => teamColor(k), k => secondary(teamColor(k)));
 
   horizontalGroupedBars(charts, "Winners", winnerRows, "wins");
   horizontalGroupedBars(charts, "Podium teams", teamRows, "podium finishes");
@@ -2007,7 +2011,7 @@ function renderVariety(grid, races2025, races2026, N) {
   const posIcon = posKey.append("span").attr("class", "variety-pos-icon");
   posIcon.append("span").attr("class", "variety-pos-row variety-pos-top");
   posIcon.append("span").attr("class", "variety-pos-row variety-pos-bottom");
-  posKey.append("span").text("Top bar = 2025 · bottom bar = 2026");
+  posKey.append("span").text("Top bar = 2025 (primary color) · bottom bar = 2026 (lighter tint)");
 
   cell.append("p").attr("class", "footnote")
     .text("Bars are colored by team. Kick Sauber was rebranded to Audi for 2026 — same team and drivers, counted as one entry (“Audi”) above.");
