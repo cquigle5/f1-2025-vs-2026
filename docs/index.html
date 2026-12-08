@@ -1171,79 +1171,242 @@ function tieredRisky(shift, failProb, failRange, gainRange) {
     : randInt(gainRange[0], gainRange[1]) + s;
 }
 
-/** Each decision resolves a position change for the user's car: positive = gain places. */
-const DECISIONS = [
-  {
-    lapLabel: "Lights out",
-    prompt: run => `The lights go out. You start P${run.pos}, with a rival right on your gearbox into Turn 1.`,
-    options: [
-      {
-        label: "Attack into Turn 1", sub: "Dive for the inside line and take the risk.",
-        resolve: shift => tieredRisky(shift, 0.25, [2, 4], [0, 3]),
-      },
-      {
-        label: "Hold your line", sub: "Keep it clean and bank the position you started in.",
-        resolve: shift => randInt(-1, 1) + tierShift(shift),
-      },
-    ],
-  },
-  {
-    lapLabel: "Lap 8 — settling in",
-    prompt: run => `Lap 8. Your tyres are still fresh. The car ahead is just in reach.`,
-    options: [
-      {
-        label: "Push now", sub: "Use the fresh tyres to close the gap while they last.",
-        resolve: shift => tieredRisky(shift, 0.2, [1, 2], [1, 3]),
-      },
-      {
-        label: "Settle into a pace", sub: "Protect the tyres for a stronger run later.",
-        resolve: shift => randInt(-1, 1) + tierShift(shift),
-      },
-    ],
-  },
-  {
-    lapLabel: "Lap 15 — undercut window",
-    prompt: run => `Lap 15. The car ahead is slipping on old tyres, and the pit lane is clear right now.`,
-    options: [
-      {
-        label: "Pit now for the undercut", sub: "Fresh tyres, and first use of the gap.",
-        resolve: shift => tieredRisky(shift, 0.2, [1, 2], [1, 3]),
-      },
-      {
-        label: "Stay out, extend the stint", sub: "Keep track position, bank tyre life for later.",
-        resolve: shift => randInt(-1, 2) + tierShift(shift),
-      },
-    ],
-  },
-  {
-    lapLabel: "Lap 35 — Virtual Safety Car",
-    prompt: run => `Lap 35. A Virtual Safety Car bunches the field. Half your rivals dive for the pits.`,
-    options: [
-      {
-        label: "Pit under the VSC", sub: "A near-free stop, if the crew nails it.",
-        resolve: shift => tieredRisky(shift, 0.15, [1, 2], [1, 4]),
-      },
-      {
-        label: "Stay out, protect the lead", sub: "Keep the position, but on ageing tyres.",
-        resolve: shift => randInt(-2, 1) + tierShift(shift),
-      },
-    ],
-  },
-  {
-    lapLabel: "Final lap — defending",
-    prompt: run => `Two laps to go. A rival has ${run.season >= 2026 ? "Overtake Mode" : "DRS"} and matching straight-line speed, right behind.`,
-    options: [
-      {
-        label: "Defend hard into the chicane", sub: "Hold the inside line, whatever it takes.",
-        resolve: shift => tieredRisky(shift, 0.2, [2, 3], [0, 2]),
-      },
-      {
-        label: "Play it safe", sub: "Protect the position without the risk of contact.",
-        resolve: shift => randInt(-1, 1) + tierShift(shift),
-      },
-    ],
-  },
+/** A pool of possible decisions, grouped into five chronological phases of the race
+ * (start / early stint / mid-race / late chaos / final laps). Each playthrough draws
+ * one scenario at random from each phase, so the beats stay in order but the exact
+ * situations -- and the story they add up to -- vary from run to run.
+ * Each decision resolves a position change for the user's car: positive = gain places. */
+const SCENARIO_POOL = [
+  // Phase 1 -- the start
+  [
+    {
+      lapLabel: "Lights out",
+      prompt: run => `The lights go out. You start P${run.pos}, with a rival right on your gearbox into Turn 1.`,
+      options: [
+        {
+          label: "Attack into Turn 1", sub: "Dive for the inside line and take the risk.",
+          resolve: shift => tieredRisky(shift, 0.25, [2, 4], [0, 3]),
+        },
+        {
+          label: "Hold your line", sub: "Keep it clean and bank the position you started in.",
+          resolve: shift => randInt(-1, 1) + tierShift(shift),
+        },
+      ],
+    },
+    {
+      lapLabel: "Lights out",
+      prompt: run => `Spitting rain as the lights go out. You start P${run.pos}, unsure which tyre gamble is right.`,
+      options: [
+        {
+          label: "Push hard on lap one", sub: "Bank track position while grip is still a mystery.",
+          resolve: shift => tieredRisky(shift, 0.25, [2, 4], [0, 3]),
+        },
+        {
+          label: "Ease into it", sub: "Let the track dry out a little before pushing.",
+          resolve: shift => randInt(-1, 1) + tierShift(shift),
+        },
+      ],
+    },
+    {
+      lapLabel: "Lights out",
+      prompt: run => `A grid penalty dropped you to P${run.pos}, but there are fresh softs under you.`,
+      options: [
+        {
+          label: "Carve through the midfield", sub: "Fresh tyres, nothing to lose from back here.",
+          resolve: shift => tieredRisky(shift, 0.3, [2, 4], [1, 4]),
+        },
+        {
+          label: "Pick your way through cleanly", sub: "No need to force it this early.",
+          resolve: shift => randInt(-1, 2) + tierShift(shift),
+        },
+      ],
+    },
+  ],
+  // Phase 2 -- early stint
+  [
+    {
+      lapLabel: "Lap 8 — settling in",
+      prompt: run => `Lap 8. Your tyres are still fresh. The car ahead is just in reach.`,
+      options: [
+        {
+          label: "Push now", sub: "Use the fresh tyres to close the gap while they last.",
+          resolve: shift => tieredRisky(shift, 0.2, [1, 2], [1, 3]),
+        },
+        {
+          label: "Settle into a pace", sub: "Protect the tyres for a stronger run later.",
+          resolve: shift => randInt(-1, 1) + tierShift(shift),
+        },
+      ],
+    },
+    {
+      lapLabel: "Lap 6 — DRS train",
+      prompt: run => `Lap 6. You're boxed into a DRS train, nobody able to make a move stick.`,
+      options: [
+        {
+          label: "Try a different line through the esses", sub: "Break the tow, even if it costs track position.",
+          resolve: shift => tieredRisky(shift, 0.2, [1, 2], [1, 3]),
+        },
+        {
+          label: "Sit tight for a cleaner lap", sub: "No point forcing a move in traffic.",
+          resolve: shift => randInt(-1, 1) + tierShift(shift),
+        },
+      ],
+    },
+    {
+      lapLabel: "Lap 11 — tyre graining",
+      prompt: run => `Lap 11. The front tyres are graining badly on this surface.`,
+      options: [
+        {
+          label: "Push through the graining phase", sub: "It should clear up if you keep the pace high.",
+          resolve: shift => tieredRisky(shift, 0.25, [1, 3], [0, 3]),
+        },
+        {
+          label: "Nurse the tyres", sub: "Drop the pace and protect what's left.",
+          resolve: shift => randInt(-2, 1) + tierShift(shift),
+        },
+      ],
+    },
+  ],
+  // Phase 3 -- mid-race
+  [
+    {
+      lapLabel: "Lap 15 — undercut window",
+      prompt: run => `Lap 15. The car ahead is slipping on old tyres, and the pit lane is clear right now.`,
+      options: [
+        {
+          label: "Pit now for the undercut", sub: "Fresh tyres, and first use of the gap.",
+          resolve: shift => tieredRisky(shift, 0.2, [1, 2], [1, 3]),
+        },
+        {
+          label: "Stay out, extend the stint", sub: "Keep track position, bank tyre life for later.",
+          resolve: shift => randInt(-1, 2) + tierShift(shift),
+        },
+      ],
+    },
+    {
+      lapLabel: "Lap 20 — team orders",
+      prompt: run => `Lap 20. Your teammate is faster but boxed in right behind you.`,
+      options: [
+        {
+          label: "Hold your position", sub: "It's every driver for themselves out here.",
+          resolve: shift => randInt(-1, 1) + tierShift(shift),
+        },
+        {
+          label: "Let your teammate through", sub: "Give up the spot for the good of the team.",
+          resolve: () => -1,
+        },
+      ],
+    },
+    {
+      lapLabel: "Lap 18 — debris on track",
+      prompt: run => `Lap 18. Debris from an earlier incident sits right on the racing line.`,
+      options: [
+        {
+          label: "Dive for the escape road", sub: "Save the tyres, risk a time penalty for leaving the track.",
+          resolve: shift => tieredRisky(shift, 0.3, [1, 2], [0, 2]),
+        },
+        {
+          label: "Take the long way around", sub: "Lose a beat, but guarantee no damage.",
+          resolve: shift => randInt(-1, 0) + tierShift(shift),
+        },
+      ],
+    },
+  ],
+  // Phase 4 -- late-race chaos
+  [
+    {
+      lapLabel: "Lap 35 — Virtual Safety Car",
+      prompt: run => `Lap 35. A Virtual Safety Car bunches the field. Half your rivals dive for the pits.`,
+      options: [
+        {
+          label: "Pit under the VSC", sub: "A near-free stop, if the crew nails it.",
+          resolve: shift => tieredRisky(shift, 0.15, [1, 2], [1, 4]),
+        },
+        {
+          label: "Stay out, protect the lead", sub: "Keep the position, but on ageing tyres.",
+          resolve: shift => randInt(-2, 1) + tierShift(shift),
+        },
+      ],
+    },
+    {
+      lapLabel: "Lap 32 — Safety Car",
+      prompt: run => `Lap 32. A heavy crash brings out the full Safety Car, and the pit lane is suddenly jammed.`,
+      options: [
+        {
+          label: "Pit into the scramble", sub: "Everyone has the same idea — it's a lottery.",
+          resolve: shift => tieredRisky(shift, 0.3, [1, 3], [1, 4]),
+        },
+        {
+          label: "Stay out, cycle through to the front", sub: "Let the pit lane chaos sort itself out.",
+          resolve: shift => randInt(-1, 2) + tierShift(shift),
+        },
+      ],
+    },
+    {
+      lapLabel: "Lap 38 — engine mode",
+      prompt: run => `Lap 38. Your engineer offers a higher power mode for one all-out push.`,
+      options: [
+        {
+          label: "Send it", sub: "Burn the extra energy now and worry about the end later.",
+          resolve: shift => tieredRisky(shift, 0.2, [1, 2], [1, 3]),
+        },
+        {
+          label: "Save it for the real fight", sub: "Keep the extra mode in your pocket for the final laps.",
+          resolve: shift => randInt(-1, 1) + tierShift(shift),
+        },
+      ],
+    },
+  ],
+  // Phase 5 -- final laps
+  [
+    {
+      lapLabel: "Final lap — defending",
+      prompt: run => `Two laps to go. A rival has ${run.season >= 2026 ? "Overtake Mode" : "DRS"} and matching straight-line speed, right behind.`,
+      options: [
+        {
+          label: "Defend hard into the chicane", sub: "Hold the inside line, whatever it takes.",
+          resolve: shift => tieredRisky(shift, 0.2, [2, 3], [0, 2]),
+        },
+        {
+          label: "Play it safe", sub: "Protect the position without the risk of contact.",
+          resolve: shift => randInt(-1, 1) + tierShift(shift),
+        },
+      ],
+    },
+    {
+      lapLabel: "Final lap — attacking",
+      prompt: run => `Two laps to go. You have ${run.season >= 2026 ? "Overtake Mode" : "DRS"} and a run on the car ahead.`,
+      options: [
+        {
+          label: "Commit around the outside", sub: "Go for it now, before the gap closes.",
+          resolve: shift => tieredRisky(shift, 0.25, [2, 3], [1, 3]),
+        },
+        {
+          label: "Wait for the last lap", sub: "One more chance to get it right is coming.",
+          resolve: shift => randInt(-1, 1) + tierShift(shift),
+        },
+      ],
+    },
+    {
+      lapLabel: "Final corner — side by side",
+      prompt: run => `Final corner, side by side for the position. One moment decides it.`,
+      options: [
+        {
+          label: "Go for the gap on the inside", sub: "Commit fully — there's no points for caution now.",
+          resolve: shift => tieredRisky(shift, 0.3, [2, 4], [1, 3]),
+        },
+        {
+          label: "Cover the inside line", sub: "Protect what you have and accept the result.",
+          resolve: shift => randInt(-1, 1) + tierShift(shift),
+        },
+      ],
+    },
+  ],
 ];
+
+function pickRaceDecisions() {
+  return SCENARIO_POOL.map(phase => phase[randInt(0, phase.length - 1)]);
+}
 
 function logLine(decision, gain, pos) {
   const cls = gain > 0 ? "log-gain" : gain < 0 ? "log-loss" : "log-hold";
@@ -1365,13 +1528,14 @@ function renderStrategyGame(races) {
       pos: startPos,
       log: [],
       step: 0,
+      decisions: pickRaceDecisions(),
     };
     renderStep(run);
   }
 
   function renderStep(run) {
     body.html("");
-    const decision = DECISIONS[run.step];
+    const decision = run.decisions[run.step];
 
     const header = body.append("div").attr("class", "sim-race-header");
     header.append("div").attr("class", "sim-race-name").text(`${run.season} Grand Prix (fictional)`);
@@ -1411,7 +1575,7 @@ function renderStrategyGame(races) {
     run.pos = newPos;
     run.log.push(logLine(decision, actualGain, newPos));
     run.step += 1;
-    if (run.step >= DECISIONS.length) renderFinal(run);
+    if (run.step >= run.decisions.length) renderFinal(run);
     else renderStep(run);
   }
 
