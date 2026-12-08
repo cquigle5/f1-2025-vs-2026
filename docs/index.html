@@ -667,9 +667,9 @@
     <div id="history-chart"></div>
     <div class="history-source-legend">
       <span class="key"><span class="swatch-line dashed"></span>2011&ndash;2018: published figures (de Groote, 2021)</span>
-      <span class="key"><span class="swatch-line"></span>2022&ndash;2026: this project's strict-pass count</span>
+      <span class="key"><span class="swatch-line"></span>2019&ndash;2026: this project's strict-pass count</span>
     </div>
-    <p class="footnote">Dry races only, both sources. 2019&ndash;2021 is left blank &mdash; not computed for this project.</p>
+    <p class="footnote">Dry races only, both sources.</p>
   </section>
 
   <section class="card reveal" id="view-claim">
@@ -958,7 +958,7 @@ function renderHistory(history) {
     .map(([year, value]) => ({ year: +year, value }))
     .sort((a, b) => a.year - b.year);
   const published = rows.filter(r => r.year <= 2018);
-  const computed = rows.filter(r => r.year >= 2022 && r.value != null);
+  const computed = rows.filter(r => r.year >= 2019 && r.value != null);
 
   const margin = { top: 20, right: 30, bottom: 36, left: 50 };
   const width = 1200, height = 340;
