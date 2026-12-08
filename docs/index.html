@@ -1157,8 +1157,13 @@ function computeTeamStrength(races, season) {
 }
 
 /** Car-pace handicap: a stronger car tends to gain, a weaker one tends to lose
- * places on raw pace alone, independent of the call made. */
-function tierShift(shift) { return Math.round(shift); }
+ * places on raw pace alone, independent of the call made. Dampened to a third of
+ * the raw strength value before rounding -- an un-dampened round() compounded
+ * across five decisions made the strongest car win almost every time (~94% in
+ * testing, versus a ~30% real individual-driver win rate in this project's own
+ * 2025 data), since the position clamp at P1 turns a strong starting position
+ * into a near-certainty once a flat per-decision bonus piles on top of it. */
+function tierShift(shift) { return Math.round(shift * 0.3); }
 
 /** Risky options: the fail chance and the pace shift both widen for a weaker car --
  * it can't make a risky move stick as often, and even a clean move is fighting a
