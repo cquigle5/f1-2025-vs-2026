@@ -1414,9 +1414,11 @@ function logLine(decision, gain, pos) {
   return `${decision.lapLabel}: <span class="${cls}">${verb}</span> &mdash; now P${pos}.`;
 }
 
-/** A mechanical failure or crash can end the race regardless of the call made --
- * roughly 1 in 20 laps of strategy, nudged by how reliable the car has actually
- * been this season (a weaker car fails a little more often, a stronger one less). */
+/** Odds that a mechanical failure or crash ends the race outright, regardless of
+ * the call made -- roughly 1 in 20 races, nudged by how reliable the car has
+ * actually been this season (a weaker car fails a little more often, a stronger
+ * one less). Rolled once per race, not once per decision, so this is the real
+ * per-race probability rather than one that compounds across five rolls. */
 function dnfChance(shift) { return clamp(0.05 - shift * 0.02, 0.02, 0.12); }
 
 const DNF_REASONS = [
@@ -1519,16 +1521,22 @@ function renderStrategyGame(races) {
     const { avgFinish, shift } = strengthFor(state.season);
     const teamAvg = avgFinish.get(state.team) ?? 10.5;
     const startPos = clamp(Math.round(teamAvg + randInt(-3, 3)), 1, 20);
+    const teamShift = shift.get(state.team) ?? 0;
+    const decisions = pickRaceDecisions();
     const run = {
       season: state.season,
       team: state.team,
-      shift: shift.get(state.team) ?? 0,
+      shift: teamShift,
       abbr: state.driverAbbr,
       name: DRIVER_FULL_NAMES[state.driverAbbr] || state.driverAbbr,
       pos: startPos,
       log: [],
       step: 0,
-      decisions: pickRaceDecisions(),
+      decisions,
+      // Rolled once per race (not once per decision) so the odds of a DNF
+      // somewhere in the race actually match dnfChance, rather than compounding
+      // across five independent rolls.
+      dnfStep: Math.random() < dnfChance(teamShift) ? randInt(0, decisions.length - 1) : -1,
     };
     renderStep(run);
   }
@@ -1561,7 +1569,7 @@ function renderStrategyGame(races) {
   }
 
   function applyChoice(run, decision, opt) {
-    if (Math.random() < dnfChance(run.shift)) {
+    if (run.step === run.dnfStep) {
       run.dnf = true;
       run.dnfReason = DNF_REASONS[randInt(0, DNF_REASONS.length - 1)];
       run.log.push(dnfLogLine(decision, run.dnfReason));
