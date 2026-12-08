@@ -477,10 +477,18 @@
   /* ---------------- headline claim ---------------- */
   .claim-counter {
     display: flex;
-    align-items: baseline;
+    align-items: flex-end;
     gap: 14px;
     flex-wrap: wrap;
     margin: 10px 0 6px;
+  }
+  .claim-col { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .claim-year {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
   }
   .claim-number {
     font-family: var(--font-display);
@@ -488,9 +496,10 @@
     font-style: italic;
     font-size: 56px;
     font-variant-numeric: tabular-nums;
+    line-height: 1;
   }
-  .claim-arrow { font-size: 28px; color: var(--text-muted); }
-  .claim-label { font-size: 14px; color: var(--text-secondary); }
+  .claim-arrow { font-size: 28px; color: var(--text-muted); padding-bottom: 6px; }
+  .claim-label { font-size: 14px; color: var(--text-secondary); padding-bottom: 6px; }
   .claim-pct {
     font-family: var(--font-display);
     font-weight: 700;
@@ -499,7 +508,7 @@
     color: var(--c2026);
     margin-bottom: 16px;
   }
-  .claim-slider-row { display: flex; align-items: center; gap: 14px; max-width: 420px; }
+  .claim-slider-row { display: flex; align-items: center; gap: 14px; width: 100%; }
   .claim-slider-row input[type="range"] {
     flex: 1 1 auto;
     accent-color: var(--c2026);
@@ -690,9 +699,15 @@
     <h2>How fragile is a headline number?</h2>
     <p class="takeaway">Before the definition of "overtake" even enters it, a season-to-date headline is only as solid as how many races it's built from. Drag the slider.</p>
     <div class="claim-counter">
-      <span class="claim-number" id="claim-from">&ndash;</span>
+      <div class="claim-col">
+        <span class="claim-year" style="color:var(--c2025)">2025</span>
+        <span class="claim-number" id="claim-from">&ndash;</span>
+      </div>
       <span class="claim-arrow">&rarr;</span>
-      <span class="claim-number" id="claim-to">&ndash;</span>
+      <div class="claim-col">
+        <span class="claim-year" style="color:var(--c2026)">2026</span>
+        <span class="claim-number" id="claim-to">&ndash;</span>
+      </div>
       <span class="claim-label" id="claim-label">loose overtakes, first 3 races of each season</span>
     </div>
     <div class="claim-pct" id="claim-pct"></div>
