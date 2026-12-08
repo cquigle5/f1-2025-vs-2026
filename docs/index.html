@@ -270,9 +270,9 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.02em;
-    font-size: 12px;
-    color: var(--text-muted);
-    margin: 0 0 8px;
+    font-size: 16px;
+    color: var(--text-primary);
+    margin: 0 0 10px;
   }
   .mini-bar { cursor: pointer; }
   .mini-bar:hover { opacity: 0.8; }
@@ -282,6 +282,9 @@
   .variety-bar-value { fill: var(--text-secondary); font-size: 11px; }
   .variety-zero-label { fill: var(--text-muted); font-size: 11px; font-style: italic; }
   .variety-legend { display: flex; gap: 16px; margin-top: 12px; }
+  .variety-pos-icon { display: inline-flex; flex-direction: column; gap: 2px; width: 14px; flex: none; }
+  .variety-pos-row { height: 4px; border-radius: 2px; background: var(--text-secondary); }
+  .variety-pos-row.variety-pos-bottom { opacity: 0.45; }
   .footnote { font-size: 11px; color: var(--text-muted); margin-top: 10px; font-style: italic; }
   select {
     font-family: var(--font-body);
@@ -1957,19 +1960,21 @@ function renderVariety(grid, races2025, races2026, N) {
   const charts = cell.append("div").attr("class", "variety-charts");
 
   const driverName = {};
-  function winCounts(races) {
-    const m = new Map();
-    races.forEach(r => {
-      if (!r.winner) return;
-      driverName[r.winner.driver] = r.winner.fullName;
-      m.set(r.winner.driver, (m.get(r.winner.driver) || 0) + 1);
-    });
-    return m;
-  }
   // Sauber was rebranded to Audi for 2026 (same team, same cars/drivers) --
   // count them as one entry rather than splitting one team's results across
   // two names as if Kick Sauber disappeared and a new team replaced it.
   const TEAM_RENAMES = { "Kick Sauber": "Audi" };
+  function winCounts(races) {
+    const m = new Map();
+    const teamOf = new Map();
+    races.forEach(r => {
+      if (!r.winner) return;
+      driverName[r.winner.driver] = r.winner.fullName;
+      teamOf.set(r.winner.driver, TEAM_RENAMES[r.winner.team] || r.winner.team);
+      m.set(r.winner.driver, (m.get(r.winner.driver) || 0) + 1);
+    });
+    return { counts: m, teamOf };
+  }
   function teamCounts(races) {
     const m = new Map();
     races.forEach(r => (r.podium || []).forEach(p => {
@@ -1978,28 +1983,34 @@ function renderVariety(grid, races2025, races2026, N) {
     }));
     return m;
   }
-  function mergeRows(map2025, map2026, labelFn) {
+  function mergeRows(map2025, map2026, labelFn, colorOf2025, colorOf2026) {
     const keys = new Set([...map2025.keys(), ...map2026.keys()]);
     return Array.from(keys)
-      .map(k => ({ label: labelFn(k), v2025: map2025.get(k) || 0, v2026: map2026.get(k) || 0 }))
+      .map(k => ({
+        label: labelFn(k), v2025: map2025.get(k) || 0, v2026: map2026.get(k) || 0,
+        color2025: colorOf2025(k), color2026: colorOf2026(k),
+      }))
       .sort((a, b) => (b.v2025 + b.v2026) - (a.v2025 + a.v2026));
   }
 
-  const winnerRows = mergeRows(winCounts(races2025), winCounts(races2026), k => driverName[k] || k);
-  const teamRows = mergeRows(teamCounts(races2025), teamCounts(races2026), k => k);
+  const win2025 = winCounts(races2025), win2026 = winCounts(races2026);
+  const winnerRows = mergeRows(win2025.counts, win2026.counts, k => driverName[k] || k,
+    k => teamColor(win2025.teamOf.get(k)), k => teamColor(win2026.teamOf.get(k)));
+  const teamRows = mergeRows(teamCounts(races2025), teamCounts(races2026), k => k,
+    k => teamColor(k), k => teamColor(k));
 
   horizontalGroupedBars(charts, "Winners", winnerRows, "wins");
   horizontalGroupedBars(charts, "Podium teams", teamRows, "podium finishes");
 
   const legend = cell.append("div").attr("class", "variety-legend");
-  [["2025", C2025], ["2026", C2026]].forEach(([year, color]) => {
-    const row = legend.append("div").attr("class", "tf-key");
-    row.append("span").attr("class", "tf-swatch").style("background", color);
-    row.append("span").text(year);
-  });
+  const posKey = legend.append("div").attr("class", "tf-key");
+  const posIcon = posKey.append("span").attr("class", "variety-pos-icon");
+  posIcon.append("span").attr("class", "variety-pos-row variety-pos-top");
+  posIcon.append("span").attr("class", "variety-pos-row variety-pos-bottom");
+  posKey.append("span").text("Top bar = 2025 · bottom bar = 2026");
 
   cell.append("p").attr("class", "footnote")
-    .text("Kick Sauber was rebranded to Audi for 2026 — same team and drivers, counted as one entry (“Audi”) above.");
+    .text("Bars are colored by team. Kick Sauber was rebranded to Audi for 2026 — same team and drivers, counted as one entry (“Audi”) above.");
 }
 
 function horizontalGroupedBars(container, title, rows, unitLabel) {
@@ -2027,10 +2038,11 @@ function horizontalGroupedBars(container, title, rows, unitLabel) {
     .attr("x", -10).attr("y", y0.bandwidth() / 2).attr("dy", "0.32em")
     .attr("text-anchor", "end").text(d => d.label);
 
-  [["2025", C2025, "v2025"], ["2026", C2026, "v2026"]].forEach(([season, color, field]) => {
+  [["2025", "v2025", "color2025"], ["2026", "v2026", "color2026"]].forEach(([season, field, colorField]) => {
     rowsG.append("rect").attr("class", "variety-bar").attr("y", y1(season)).attr("height", y1.bandwidth())
       .attr("x", 0).attr("width", d => x(d[field])).attr("rx", 3)
-      .attr("fill", color).style("display", d => d[field] === 0 ? "none" : null)
+      .attr("fill", d => d[colorField] || DEFAULT_TEAM_COLOR)
+      .style("display", d => d[field] === 0 ? "none" : null)
       .on("mousemove", (ev, d) => showTip(barTip, `<strong>${d.label}</strong><br>${d[field]} ${unitLabel} in ${season}`, ev.clientX, ev.clientY))
       .on("mouseleave", () => hideTip(barTip));
     rowsG.append("text")
