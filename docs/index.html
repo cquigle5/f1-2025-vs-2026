@@ -1251,6 +1251,24 @@ function logLine(decision, gain, pos) {
   return `${decision.lapLabel}: <span class="${cls}">${verb}</span> &mdash; now P${pos}.`;
 }
 
+/** A mechanical failure or crash can end the race regardless of the call made --
+ * roughly 1 in 20 laps of strategy, nudged by how reliable the car has actually
+ * been this season (a weaker car fails a little more often, a stronger one less). */
+function dnfChance(shift) { return clamp(0.05 - shift * 0.02, 0.02, 0.12); }
+
+const DNF_REASONS = [
+  "a sudden loss of power — the engineers call it a power unit issue",
+  "smoke pouring from the back of the car",
+  "a gearbox that won't select a gear",
+  "contact in the pack that bent the steering",
+  "a hydraulic failure the garage had been nursing all weekend",
+  "a wheel that won't stay on",
+];
+
+function dnfLogLine(decision, reason) {
+  return `${decision.lapLabel}: <span class="log-loss">DNF</span> &mdash; out with ${reason}.`;
+}
+
 function resultFlavor(pos, shift) {
   const weak = shift <= -0.75, strong = shift >= 0.75;
   if (pos === 1) return weak ? "A win the car had no business taking — a weekend to remember." : "A win. Everything came together.";
@@ -1379,6 +1397,13 @@ function renderStrategyGame(races) {
   }
 
   function applyChoice(run, decision, opt) {
+    if (Math.random() < dnfChance(run.shift)) {
+      run.dnf = true;
+      run.dnfReason = DNF_REASONS[randInt(0, DNF_REASONS.length - 1)];
+      run.log.push(dnfLogLine(decision, run.dnfReason));
+      renderFinal(run);
+      return;
+    }
     const rawGain = opt.resolve(run.shift);
     const oldPos = run.pos;
     const newPos = Math.max(1, Math.min(20, oldPos - rawGain));
@@ -1400,9 +1425,15 @@ function renderStrategyGame(races) {
       .selectAll("li").data(run.log).join("li").html(d => d);
 
     const reveal = body.append("div").attr("class", "sim-reveal");
-    reveal.append("div").attr("class", "final-line")
-      .html(`Chequered flag: <b>${run.name} finishes P${run.pos}.</b>`);
-    reveal.append("div").text(resultFlavor(run.pos, run.shift));
+    if (run.dnf) {
+      reveal.append("div").attr("class", "final-line")
+        .html(`<b>${run.name} does not finish.</b>`);
+      reveal.append("div").text(`Out with ${run.dnfReason}. That's racing.`);
+    } else {
+      reveal.append("div").attr("class", "final-line")
+        .html(`Chequered flag: <b>${run.name} finishes P${run.pos}.</b>`);
+      reveal.append("div").text(resultFlavor(run.pos, run.shift));
+    }
 
     const again = body.append("div").attr("class", "sim-again-row");
     again.append("button").text("↻ Run it again (same driver)").on("click", () => startRace());
