@@ -242,6 +242,8 @@
   .grid-y line { stroke: var(--gridline); stroke-opacity: 0.5; }
   .grid-y path { display: none; }
   .tf-end-label { font-family: var(--font-display); font-weight: 700; font-size: 13px; }
+  .tf-point-dot { pointer-events: none; }
+  .tf-point-hit { fill: transparent; cursor: pointer; }
   .title-fight-legend { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .tf-key { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); }
   .tf-swatch { width: 14px; height: 4px; border-radius: 2px; flex: none; }
@@ -1607,6 +1609,23 @@ function drawPanel(container, year, season, champColor, runnerUpColor) {
     g.append("path").datum(d.points).attr("class", "tf-line")
       .attr("fill", "none").attr("stroke", colors[i]).attr("stroke-width", 2.5)
       .attr("stroke-dasharray", dashes[i]).attr("d", line);
+
+    const roundData = d.points.map((pts, idx) => ({
+      round: season.rounds[idx], event: season.eventNames[idx], pts,
+    }));
+    const points = g.selectAll(null).data(roundData).join("g")
+      .attr("class", "tf-point")
+      .attr("transform", p => `translate(${x(p.round)},${y(p.pts)})`);
+    points.append("circle").attr("class", "tf-point-dot").attr("r", 3).attr("fill", colors[i]);
+    points.append("circle").attr("class", "tf-point-hit").attr("r", 9)
+      .on("mousemove", function (ev, p) {
+        d3.select(this.parentNode).select(".tf-point-dot").transition().duration(100).attr("r", 5);
+        showTip(lineTip, `<strong>${d.name}</strong> &mdash; round ${p.round}<br>${p.event}<br><strong>${Math.round(p.pts)}</strong> pts`, ev.clientX, ev.clientY);
+      })
+      .on("mouseleave", function () {
+        d3.select(this.parentNode).select(".tf-point-dot").transition().duration(100).attr("r", 3);
+        hideTip(lineTip);
+      });
 
     if (i === 0 && season.decidedRound) {
       const idx = season.rounds.indexOf(season.decidedRound);
