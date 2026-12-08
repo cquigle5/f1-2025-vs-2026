@@ -274,7 +274,11 @@
     color: var(--text-muted);
     margin: 0 0 8px;
   }
+  .mini-bar { cursor: pointer; }
+  .mini-bar:hover { opacity: 0.8; }
   .variety-row-label { fill: var(--text-primary); font-size: 12px; font-weight: 600; }
+  .variety-bar { cursor: pointer; }
+  .variety-bar:hover { opacity: 0.8; }
   .variety-bar-value { fill: var(--text-secondary); font-size: 11px; }
   .variety-zero-label { fill: var(--text-muted); font-size: 11px; font-style: italic; }
   .variety-legend { display: flex; gap: 16px; margin-top: 12px; }
@@ -2024,9 +2028,11 @@ function horizontalGroupedBars(container, title, rows, unitLabel) {
     .attr("text-anchor", "end").text(d => d.label);
 
   [["2025", C2025, "v2025"], ["2026", C2026, "v2026"]].forEach(([season, color, field]) => {
-    rowsG.append("rect").attr("y", y1(season)).attr("height", y1.bandwidth())
+    rowsG.append("rect").attr("class", "variety-bar").attr("y", y1(season)).attr("height", y1.bandwidth())
       .attr("x", 0).attr("width", d => x(d[field])).attr("rx", 3)
-      .attr("fill", color).style("display", d => d[field] === 0 ? "none" : null);
+      .attr("fill", color).style("display", d => d[field] === 0 ? "none" : null)
+      .on("mousemove", (ev, d) => showTip(barTip, `<strong>${d.label}</strong><br>${d[field]} ${unitLabel} in ${season}`, ev.clientX, ev.clientY))
+      .on("mouseleave", () => hideTip(barTip));
     rowsG.append("text")
       .attr("class", d => d[field] === 0 ? "variety-zero-label" : "variety-bar-value")
       .attr("x", d => d[field] === 0 ? 0 : x(d[field]) + 6)
@@ -2051,9 +2057,12 @@ function miniBarCell(grid, title, sub, bars) {
   const y = d3.scaleLinear().domain([0, d3.max(bars, b => b.value) * 1.15]).range([h, 0]);
   g.append("g").attr("class", "axis").style("font-size", "14px").call(d3.axisLeft(y).ticks(5).tickFormat(d3.format(".1f")));
   g.selectAll("rect").data(bars).join("rect")
+    .attr("class", "mini-bar")
     .attr("x", b => x(b.label)).attr("width", x.bandwidth())
     .attr("y", b => y(b.value)).attr("height", b => h - y(b.value))
-    .attr("rx", 5).attr("fill", b => b.color);
+    .attr("rx", 5).attr("fill", b => b.color)
+    .on("mousemove", (ev, b) => showTip(barTip, `<strong>${b.label}</strong><br>${title}: ${b.value.toFixed(1)}<br>${sub}`, ev.clientX, ev.clientY))
+    .on("mouseleave", () => hideTip(barTip));
   g.selectAll("text.val").data(bars).join("text").attr("class", "val")
     .attr("x", b => x(b.label) + x.bandwidth() / 2).attr("y", b => y(b.value) - 12)
     .attr("text-anchor", "middle").style("font-size", "20px").style("font-weight", "700").style("fill", "var(--text-primary)")
