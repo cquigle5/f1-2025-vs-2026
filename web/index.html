@@ -723,6 +723,10 @@
           </div>
         </div>
         <div class="claim-pct" id="claim-pct-loose"></div>
+        <div class="claim-slider-row">
+          <input type="range" id="claim-slider-loose" min="1" step="1">
+          <span class="claim-slider-n" id="claim-slider-label-loose"></span>
+        </div>
       </div>
       <div class="claim-block">
         <h3 class="claim-subhead">Strict count</h3>
@@ -738,11 +742,11 @@
           </div>
         </div>
         <div class="claim-pct" id="claim-pct-strict"></div>
+        <div class="claim-slider-row">
+          <input type="range" id="claim-slider-strict" min="1" step="1">
+          <span class="claim-slider-n" id="claim-slider-label-strict"></span>
+        </div>
       </div>
-    </div>
-    <div class="claim-slider-row">
-      <input type="range" id="claim-slider" min="1" step="1">
-      <span class="claim-slider-n" id="claim-slider-label"></span>
     </div>
   </section>
 
@@ -1074,28 +1078,27 @@ function renderClaim(races) {
   const sorted2026 = races.filter(r => r.season === 2026).sort((a, b) => a.round - b.round);
   const maxN = Math.min(sorted2025.length, sorted2026.length);
 
-  const slider = d3.select("#claim-slider").attr("max", maxN).property("value", Math.min(3, maxN));
+  function setUpMetric(field, sliderId, fromId, toId, pctId, labelId) {
+    const slider = d3.select(sliderId).attr("max", maxN).property("value", Math.min(3, maxN));
 
-  function updateMetric(field, fromId, toId, pctId) {
-    const n = +slider.property("value");
-    const sum2025 = d3.sum(sorted2025.slice(0, n), r => r[field]);
-    const sum2026 = d3.sum(sorted2026.slice(0, n), r => r[field]);
-    const pct = sum2025 > 0 ? Math.round(((sum2026 - sum2025) / sum2025) * 100) : null;
+    function update() {
+      const n = +slider.property("value");
+      const sum2025 = d3.sum(sorted2025.slice(0, n), r => r[field]);
+      const sum2026 = d3.sum(sorted2026.slice(0, n), r => r[field]);
+      const pct = sum2025 > 0 ? Math.round(((sum2026 - sum2025) / sum2025) * 100) : null;
 
-    d3.select(fromId).text(sum2025);
-    d3.select(toId).text(sum2026);
-    d3.select(pctId).text(pct != null ? `${pct >= 0 ? "+" : ""}${pct}% difference` : "");
+      d3.select(fromId).text(sum2025);
+      d3.select(toId).text(sum2026);
+      d3.select(pctId).text(pct != null ? `${pct >= 0 ? "+" : ""}${pct}% difference` : "");
+      d3.select(labelId).text(`first ${n} race${n === 1 ? "" : "s"} of each season (${n} of ${maxN})`);
+    }
+
+    slider.on("input", update);
+    update();
   }
 
-  function update() {
-    const n = +slider.property("value");
-    updateMetric("loosePassCount", "#claim-from-loose", "#claim-to-loose", "#claim-pct-loose");
-    updateMetric("strictPassCount", "#claim-from-strict", "#claim-to-strict", "#claim-pct-strict");
-    d3.select("#claim-slider-label").text(`first ${n} race${n === 1 ? "" : "s"} of each season (${n} of ${maxN})`);
-  }
-
-  slider.on("input", update);
-  update();
+  setUpMetric("loosePassCount", "#claim-slider-loose", "#claim-from-loose", "#claim-to-loose", "#claim-pct-loose", "#claim-slider-label-loose");
+  setUpMetric("strictPassCount", "#claim-slider-strict", "#claim-from-strict", "#claim-to-strict", "#claim-pct-strict", "#claim-slider-label-strict");
 }
 
 /* ---------------- Strategy game: "You call the strategy" ---------------- */
