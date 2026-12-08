@@ -497,6 +497,20 @@
     font-style: italic;
     font-size: 20px;
     color: var(--c2026);
+    margin-bottom: 16px;
+  }
+  .claim-slider-row { display: flex; align-items: center; gap: 14px; max-width: 420px; }
+  .claim-slider-row input[type="range"] {
+    flex: 1 1 auto;
+    accent-color: var(--c2026);
+  }
+  .claim-slider-n {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text-primary);
+    min-width: 7em;
+    text-align: right;
   }
 
   /* ---------------- strategy game (fictional race sim) ---------------- */
@@ -673,15 +687,19 @@
   </section>
 
   <section class="card reveal" id="view-claim">
-    <h2 id="claim-headline">The simplest possible count</h2>
+    <h2>How fragile is a headline number?</h2>
+    <p class="takeaway">Before the definition of "overtake" even enters it, a season-to-date headline is only as solid as how many races it's built from. Drag the slider.</p>
     <div class="claim-counter">
       <span class="claim-number" id="claim-from">&ndash;</span>
       <span class="claim-arrow">&rarr;</span>
       <span class="claim-number" id="claim-to">&ndash;</span>
-      <span class="claim-label">loose overtakes, first three races of each season</span>
+      <span class="claim-label" id="claim-label">loose overtakes, first 3 races of each season</span>
     </div>
     <div class="claim-pct" id="claim-pct"></div>
-    <p class="takeaway">Count every lap-to-lap position change, no questions asked, and 2026 is only modestly up on 2025. Scroll on to see how that number moves once the definition gets stricter.</p>
+    <div class="claim-slider-row">
+      <input type="range" id="claim-slider" min="1" step="1">
+      <span class="claim-slider-n" id="claim-slider-label"></span>
+    </div>
   </section>
 
   <section class="card reveal" id="view-toggle">
@@ -1001,21 +1019,34 @@ function renderHistory(history) {
   });
 }
 
-/* ---------------- Headline claim ---------------- */
+/* ---------------- Headline claim: how fragile is a headline number? ---------------- */
+// Sums loosePassCount over the first N races of each season and lets the
+// reader drag N themselves, so the point is felt rather than just stated:
+// a season-to-date headline is only as solid as its sample size, well
+// before "what counts as an overtake" even enters the picture.
 
 function renderClaim(races) {
-  const firstN = (season, n) => races.filter(r => r.season === season).sort((a, b) => a.round - b.round).slice(0, n);
-  const r2025 = firstN(2025, 3), r2026 = firstN(2026, 3);
-  const sum2025 = d3.sum(r2025, r => r.loosePassCount);
-  const sum2026 = d3.sum(r2026, r => r.loosePassCount);
-  const pct = sum2025 > 0 ? Math.round(((sum2026 - sum2025) / sum2025) * 100) : null;
+  const sorted2025 = races.filter(r => r.season === 2025).sort((a, b) => a.round - b.round);
+  const sorted2026 = races.filter(r => r.season === 2026).sort((a, b) => a.round - b.round);
+  const maxN = Math.min(sorted2025.length, sorted2026.length);
 
-  d3.select("#claim-from").text(sum2025);
-  d3.select("#claim-to").text(sum2026);
-  if (pct != null) {
-    const sign = pct >= 0 ? "+" : "";
-    d3.select("#claim-pct").text(`overtakes ${sign}${pct}% — first three races, loose count`);
+  const slider = d3.select("#claim-slider").attr("max", maxN).property("value", Math.min(3, maxN));
+
+  function update() {
+    const n = +slider.property("value");
+    const sum2025 = d3.sum(sorted2025.slice(0, n), r => r.loosePassCount);
+    const sum2026 = d3.sum(sorted2026.slice(0, n), r => r.loosePassCount);
+    const pct = sum2025 > 0 ? Math.round(((sum2026 - sum2025) / sum2025) * 100) : null;
+
+    d3.select("#claim-from").text(sum2025);
+    d3.select("#claim-to").text(sum2026);
+    d3.select("#claim-label").text(`loose overtakes, first ${n} race${n === 1 ? "" : "s"} of each season`);
+    d3.select("#claim-pct").text(pct != null ? `overtakes ${pct >= 0 ? "+" : ""}${pct}% — first ${n} race${n === 1 ? "" : "s"}, loose count` : "");
+    d3.select("#claim-slider-label").text(`${n} of ${maxN} races`);
   }
+
+  slider.on("input", update);
+  update();
 }
 
 /* ---------------- Strategy game: "You call the strategy" ---------------- */
