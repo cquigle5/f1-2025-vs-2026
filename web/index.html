@@ -471,8 +471,8 @@
   }
   .history-source-legend { display: flex; gap: 18px; font-size: 12px; color: var(--text-secondary); margin: 6px 0 2px; }
   .history-source-legend .key { display: flex; align-items: center; gap: 6px; }
-  .history-source-legend .swatch-line { width: 16px; height: 0; border-top: 2px solid var(--text-secondary); }
-  .history-source-legend .swatch-line.dashed { border-top-style: dashed; }
+  .history-source-legend .swatch-line { width: 16px; height: 0; border-top: 2px dashed var(--text-secondary); }
+  .history-source-legend .swatch-line.bright { border-top-color: var(--text-primary); border-top-width: 3px; }
 
   /* ---------------- headline claim ---------------- */
   .claim-counter {
@@ -666,8 +666,8 @@
     <p class="takeaway">Every rule era changed the car &mdash; and the overtaking numbers below use two different counting methods, so treat the trend as a rough shape, not a precise line.</p>
     <div id="history-chart"></div>
     <div class="history-source-legend">
-      <span class="key"><span class="swatch-line dashed"></span>2011&ndash;2018: published figures (de Groote, 2021)</span>
-      <span class="key"><span class="swatch-line"></span>2019&ndash;2026: this project's strict-pass count</span>
+      <span class="key"><span class="swatch-line"></span>2011&ndash;2018: published figures (de Groote, 2021)</span>
+      <span class="key"><span class="swatch-line bright"></span>2019&ndash;2026: this project's strict-pass count</span>
     </div>
     <p class="footnote">Dry races only, both sources.</p>
   </section>
@@ -979,12 +979,19 @@ function renderHistory(history) {
   g.append("g").attr("class", "axis").style("font-size", "13px").attr("transform", `translate(0,${innerH})`)
     .call(d3.axisBottom(x).ticks(8).tickFormat(d3.format("d")));
 
+  // Every segment is dashed throughout: the lines between points are just
+  // linear interpolation for readability, not data in their own right.
   const line = d3.line().x(d => x(d.year)).y(d => y(d.value));
+  const bridge = published.length && computed.length ? [published[published.length - 1], computed[0]] : [];
   g.append("path").datum(published).attr("d", line)
     .attr("fill", "none").attr("stroke", "var(--text-secondary)")
     .attr("stroke-width", 2.5).attr("stroke-dasharray", "6,5");
+  g.append("path").datum(bridge).attr("d", line)
+    .attr("fill", "none").attr("stroke", "var(--text-secondary)")
+    .attr("stroke-width", 2.5).attr("stroke-dasharray", "6,5");
   g.append("path").datum(computed).attr("d", line)
-    .attr("fill", "none").attr("stroke", "var(--text-primary)").attr("stroke-width", 3);
+    .attr("fill", "none").attr("stroke", "var(--text-primary)")
+    .attr("stroke-width", 3).attr("stroke-dasharray", "6,5");
 
   [...published, ...computed].forEach(d => {
     g.append("circle").attr("cx", x(d.year)).attr("cy", y(d.value)).attr("r", 5)
