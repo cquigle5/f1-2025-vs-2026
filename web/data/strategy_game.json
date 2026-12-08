@@ -1,0 +1,590 @@
+[
+  {
+    "season": 2025,
+    "round": 24,
+    "eventName": "Abu Dhabi Grand Prix",
+    "decisionLap": 37,
+    "raceLaps": 58,
+    "stakes": {
+      "headline": "The drivers' championship",
+      "entering": "Norris leads Verstappen 408-396 entering the final round -- a 12-point gap, not yet clinched.",
+      "resolved": "Final: Norris 423, Verstappen 421 -- Norris takes the title by 2 point(s)."
+    },
+    "options": [
+      {
+        "key": "pit",
+        "label": "Pit now for fresh tyres",
+        "follow": {
+          "abbr": "NOR",
+          "name": "Lando Norris",
+          "team": "McLaren",
+          "finalPosition": 3,
+          "points": 15.0
+        },
+        "detail": "Lando Norris's real call: pit on lap 40 for HARD tyres.",
+        "trace": [
+          {
+            "lap": 32,
+            "position": 3
+          },
+          {
+            "lap": 33,
+            "position": 3
+          },
+          {
+            "lap": 34,
+            "position": 3
+          },
+          {
+            "lap": 35,
+            "position": 3
+          },
+          {
+            "lap": 36,
+            "position": 3
+          },
+          {
+            "lap": 37,
+            "position": 3
+          },
+          {
+            "lap": 38,
+            "position": 3
+          },
+          {
+            "lap": 39,
+            "position": 3
+          },
+          {
+            "lap": 40,
+            "position": 3
+          },
+          {
+            "lap": 41,
+            "position": 3
+          },
+          {
+            "lap": 42,
+            "position": 3
+          },
+          {
+            "lap": 43,
+            "position": 3
+          },
+          {
+            "lap": 44,
+            "position": 3
+          },
+          {
+            "lap": 45,
+            "position": 3
+          },
+          {
+            "lap": 46,
+            "position": 3
+          },
+          {
+            "lap": 47,
+            "position": 3
+          },
+          {
+            "lap": 48,
+            "position": 3
+          },
+          {
+            "lap": 49,
+            "position": 3
+          },
+          {
+            "lap": 50,
+            "position": 3
+          },
+          {
+            "lap": 51,
+            "position": 3
+          },
+          {
+            "lap": 52,
+            "position": 3
+          },
+          {
+            "lap": 53,
+            "position": 3
+          },
+          {
+            "lap": 54,
+            "position": 3
+          },
+          {
+            "lap": 55,
+            "position": 3
+          },
+          {
+            "lap": 56,
+            "position": 3
+          },
+          {
+            "lap": 57,
+            "position": 3
+          },
+          {
+            "lap": 58,
+            "position": 3
+          }
+        ]
+      },
+      {
+        "key": "stay",
+        "label": "Stay out and defend track position",
+        "follow": {
+          "abbr": "VER",
+          "name": "Max Verstappen",
+          "team": "Red Bull Racing",
+          "finalPosition": 1,
+          "points": 25.0
+        },
+        "detail": "Max Verstappen's real call: stay out, on HARD tyres since lap 23.",
+        "trace": [
+          {
+            "lap": 32,
+            "position": 2
+          },
+          {
+            "lap": 33,
+            "position": 2
+          },
+          {
+            "lap": 34,
+            "position": 2
+          },
+          {
+            "lap": 35,
+            "position": 2
+          },
+          {
+            "lap": 36,
+            "position": 2
+          },
+          {
+            "lap": 37,
+            "position": 2
+          },
+          {
+            "lap": 38,
+            "position": 2
+          },
+          {
+            "lap": 39,
+            "position": 2
+          },
+          {
+            "lap": 40,
+            "position": 2
+          },
+          {
+            "lap": 41,
+            "position": 1
+          },
+          {
+            "lap": 42,
+            "position": 1
+          },
+          {
+            "lap": 43,
+            "position": 1
+          },
+          {
+            "lap": 44,
+            "position": 1
+          },
+          {
+            "lap": 45,
+            "position": 1
+          },
+          {
+            "lap": 46,
+            "position": 1
+          },
+          {
+            "lap": 47,
+            "position": 1
+          },
+          {
+            "lap": 48,
+            "position": 1
+          },
+          {
+            "lap": 49,
+            "position": 1
+          },
+          {
+            "lap": 50,
+            "position": 1
+          },
+          {
+            "lap": 51,
+            "position": 1
+          },
+          {
+            "lap": 52,
+            "position": 1
+          },
+          {
+            "lap": 53,
+            "position": 1
+          },
+          {
+            "lap": 54,
+            "position": 1
+          },
+          {
+            "lap": 55,
+            "position": 1
+          },
+          {
+            "lap": 56,
+            "position": 1
+          },
+          {
+            "lap": 57,
+            "position": 1
+          },
+          {
+            "lap": 58,
+            "position": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "season": 2026,
+    "round": 23,
+    "eventName": "Abu Dhabi Grand Prix",
+    "decisionLap": 28,
+    "raceLaps": 58,
+    "stakes": {
+      "headline": "3rd place in the constructors' championship",
+      "entering": "McLaren and Red Bull enter the final round dead level on 456 points apiece for 3rd. The drivers' title (Antonelli's) was already decided back at Mexico City -- this is what's still live.",
+      "resolved": "Final: Red Bull 485, McLaren 484 -- Red Bull takes 3rd by 1 point(s)."
+    },
+    "options": [
+      {
+        "key": "pit",
+        "label": "Pit now for fresh tyres",
+        "follow": {
+          "abbr": "NOR",
+          "name": "Lando Norris",
+          "team": "McLaren",
+          "finalPosition": 5,
+          "points": 10.0
+        },
+        "detail": "Lando Norris's real call: pit on lap 31 for SOFT tyres.",
+        "trace": [
+          {
+            "lap": 23,
+            "position": 2
+          },
+          {
+            "lap": 24,
+            "position": 2
+          },
+          {
+            "lap": 25,
+            "position": 2
+          },
+          {
+            "lap": 26,
+            "position": 2
+          },
+          {
+            "lap": 27,
+            "position": 2
+          },
+          {
+            "lap": 28,
+            "position": 2
+          },
+          {
+            "lap": 29,
+            "position": 2
+          },
+          {
+            "lap": 30,
+            "position": 2
+          },
+          {
+            "lap": 31,
+            "position": 2
+          },
+          {
+            "lap": 32,
+            "position": 7
+          },
+          {
+            "lap": 33,
+            "position": 5
+          },
+          {
+            "lap": 34,
+            "position": 5
+          },
+          {
+            "lap": 35,
+            "position": 2
+          },
+          {
+            "lap": 36,
+            "position": 1
+          },
+          {
+            "lap": 37,
+            "position": 1
+          },
+          {
+            "lap": 38,
+            "position": 1
+          },
+          {
+            "lap": 39,
+            "position": 1
+          },
+          {
+            "lap": 40,
+            "position": 1
+          },
+          {
+            "lap": 41,
+            "position": 1
+          },
+          {
+            "lap": 42,
+            "position": 1
+          },
+          {
+            "lap": 43,
+            "position": 1
+          },
+          {
+            "lap": 44,
+            "position": 1
+          },
+          {
+            "lap": 45,
+            "position": 1
+          },
+          {
+            "lap": 46,
+            "position": 1
+          },
+          {
+            "lap": 47,
+            "position": 1
+          },
+          {
+            "lap": 48,
+            "position": 1
+          },
+          {
+            "lap": 49,
+            "position": 1
+          },
+          {
+            "lap": 50,
+            "position": 1
+          },
+          {
+            "lap": 51,
+            "position": 1
+          },
+          {
+            "lap": 52,
+            "position": 2
+          },
+          {
+            "lap": 53,
+            "position": 3
+          },
+          {
+            "lap": 54,
+            "position": 4
+          },
+          {
+            "lap": 55,
+            "position": 4
+          },
+          {
+            "lap": 56,
+            "position": 4
+          },
+          {
+            "lap": 57,
+            "position": 4
+          },
+          {
+            "lap": 58,
+            "position": 4
+          }
+        ]
+      },
+      {
+        "key": "stay",
+        "label": "Stay out and defend track position",
+        "follow": {
+          "abbr": "VER",
+          "name": "Max Verstappen",
+          "team": "Red Bull Racing",
+          "finalPosition": 1,
+          "points": 25.0
+        },
+        "detail": "Max Verstappen's real call: stay out, on MEDIUM tyres since lap 14.",
+        "trace": [
+          {
+            "lap": 23,
+            "position": 3
+          },
+          {
+            "lap": 24,
+            "position": 3
+          },
+          {
+            "lap": 25,
+            "position": 3
+          },
+          {
+            "lap": 26,
+            "position": 3
+          },
+          {
+            "lap": 27,
+            "position": 3
+          },
+          {
+            "lap": 28,
+            "position": 3
+          },
+          {
+            "lap": 29,
+            "position": 4
+          },
+          {
+            "lap": 30,
+            "position": 4
+          },
+          {
+            "lap": 31,
+            "position": 4
+          },
+          {
+            "lap": 32,
+            "position": 2
+          },
+          {
+            "lap": 33,
+            "position": 2
+          },
+          {
+            "lap": 34,
+            "position": 2
+          },
+          {
+            "lap": 35,
+            "position": 8
+          },
+          {
+            "lap": 36,
+            "position": 7
+          },
+          {
+            "lap": 37,
+            "position": 6
+          },
+          {
+            "lap": 38,
+            "position": 5
+          },
+          {
+            "lap": 39,
+            "position": 5
+          },
+          {
+            "lap": 40,
+            "position": 5
+          },
+          {
+            "lap": 41,
+            "position": 4
+          },
+          {
+            "lap": 42,
+            "position": 4
+          },
+          {
+            "lap": 43,
+            "position": 4
+          },
+          {
+            "lap": 44,
+            "position": 4
+          },
+          {
+            "lap": 45,
+            "position": 4
+          },
+          {
+            "lap": 46,
+            "position": 4
+          },
+          {
+            "lap": 47,
+            "position": 4
+          },
+          {
+            "lap": 48,
+            "position": 4
+          },
+          {
+            "lap": 49,
+            "position": 3
+          },
+          {
+            "lap": 50,
+            "position": 3
+          },
+          {
+            "lap": 51,
+            "position": 3
+          },
+          {
+            "lap": 52,
+            "position": 3
+          },
+          {
+            "lap": 53,
+            "position": 2
+          },
+          {
+            "lap": 54,
+            "position": 2
+          },
+          {
+            "lap": 55,
+            "position": 2
+          },
+          {
+            "lap": 56,
+            "position": 2
+          },
+          {
+            "lap": 57,
+            "position": 1
+          },
+          {
+            "lap": 58,
+            "position": 1
+          }
+        ]
+      }
+    ]
+  }
+]

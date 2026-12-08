@@ -499,37 +499,43 @@
     color: var(--c2026);
   }
 
-  /* ---------------- referee game ---------------- */
-  .referee-panel {
+  /* ---------------- strategy game ---------------- */
+  .strategy-panel {
     border: 1px solid var(--border);
     border-radius: 10px;
     padding: 20px;
     background: var(--surface-1);
+    margin-bottom: 20px;
   }
-  .referee-caption { font-size: 14px; margin: 10px 0 14px; }
-  .referee-caption b { font-family: var(--font-display); }
-  .referee-buttons { display: flex; gap: 10px; margin-bottom: 14px; }
-  .referee-buttons button {
-    font-family: var(--font-display);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.02em;
-    font-size: 13px;
-    padding: 10px 18px;
-    border-radius: 7px;
+  .strategy-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .strategy-race { font-family: var(--font-display); font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: 0.02em; }
+  .strategy-lap { font-size: 12px; color: var(--text-muted); }
+  .strategy-stakes { font-size: 13px; color: var(--text-secondary); margin: 6px 0 16px; padding: 10px 12px; border-left: 3px solid var(--c2026); background: var(--gridline); border-radius: 0 6px 6px 0; }
+  .strategy-stakes b { font-family: var(--font-display); color: var(--text-primary); }
+  .strategy-dotted { border-bottom: 1px dotted var(--text-muted); cursor: help; }
+  .strategy-prompt { font-size: 14px; margin-bottom: 12px; }
+  .strategy-options { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .strategy-options button {
+    flex: 1 1 220px;
+    text-align: left;
+    font-family: var(--font-body);
+    padding: 12px 16px;
+    border-radius: 8px;
     border: 1.5px solid var(--text-primary);
     background: var(--surface-1);
     color: var(--text-primary);
     cursor: pointer;
   }
-  .referee-buttons button:hover { background: var(--text-primary); color: var(--page); }
-  .referee-buttons button:disabled { opacity: 0.4; cursor: default; }
-  .referee-verdict { font-size: 13px; padding: 10px 12px; border-radius: 8px; background: var(--gridline); margin-bottom: 10px; min-height: 20px; }
-  .referee-verdict.correct { background: rgba(34,153,113,0.15); }
-  .referee-verdict.wrong { background: rgba(225,6,0,0.1); }
-  .referee-progress-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-  .referee-progress { font-size: 12px; color: var(--text-muted); }
-  .referee-replay {
+  .strategy-options button .opt-label { display: block; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; font-size: 13px; margin-bottom: 4px; }
+  .strategy-options button .opt-sub { display: block; font-size: 12px; color: var(--text-secondary); }
+  .strategy-options button:hover { background: var(--text-primary); color: var(--page); }
+  .strategy-options button:hover .opt-sub { color: var(--page); opacity: 0.75; }
+  .strategy-options button:disabled { opacity: 0.4; cursor: default; }
+  .strategy-reveal { font-size: 13px; padding: 12px 14px; border-radius: 8px; background: var(--gridline); margin-bottom: 10px; }
+  .strategy-reveal .follow-line { font-size: 14px; margin-bottom: 8px; }
+  .strategy-reveal .follow-line b { font-family: var(--font-display); }
+  .strategy-reveal .resolved-line { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); font-style: italic; color: var(--text-secondary); }
+  .strategy-replay {
     font-family: var(--font-body);
     font-size: 12px;
     font-weight: 600;
@@ -540,11 +546,7 @@
     padding: 4px 10px;
     cursor: pointer;
   }
-  .referee-replay:hover { color: var(--text-primary); border-color: var(--text-primary); }
-  .referee-score-row { display: flex; gap: 28px; margin-top: 16px; flex-wrap: wrap; }
-  .referee-score { font-size: 13px; color: var(--text-secondary); }
-  .referee-score b { font-family: var(--font-display); font-size: 20px; font-style: italic; color: var(--text-primary); }
-  .referee-next { margin-top: 6px; }
+  .strategy-replay:hover { color: var(--text-primary); border-color: var(--text-primary); }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -655,8 +657,8 @@
   </section>
 
   <section class="card reveal" id="view-referee">
-    <h2>You be the judge</h2>
-    <p class="takeaway">Ten real position changes from this data. For each one, decide: real overtake, or doesn't count?</p>
+    <h2>You call the strategy</h2>
+    <p class="takeaway">Two real pit-wall decisions, one from each season's Abu Dhabi finale. Whichever you pick, you follow that real driver's real remaining race &mdash; nothing here is simulated.</p>
     <div id="referee-game"></div>
   </section>
 
@@ -809,11 +811,11 @@ function hideTip(sel) { sel.style("opacity", 0); }
 Promise.all([
   d3.json("data/races.json"),
   d3.json("data/history.json").catch(() => null),
-  d3.json("data/referee_examples.json").catch(() => null),
+  d3.json("data/strategy_game.json").catch(() => null),
   d3.json("data/championship.json").catch(() => null),
-]).then(([data, history, refereeExamples, championship]) => {
+]).then(([data, history, strategyGame, championship]) => {
   if (!data) return;
-  init(data, history, refereeExamples, championship);
+  init(data, history, strategyGame, championship);
 }).catch(err => {
   d3.select("#chart-toggle").html(
     `<p class="empty-state">Could not load data/races.json (${err}). ` +
@@ -821,7 +823,7 @@ Promise.all([
   );
 });
 
-function init(data, history, refereeExamples, championship) {
+function init(data, history, strategyGame, championship) {
   const races = data.races;
   const pairing = data.pairing;
 
@@ -844,7 +846,7 @@ function init(data, history, refereeExamples, championship) {
   renderClaim(races);
   renderToggleChart(paired, unpaired);
   renderLenses(races, paired, championship);
-  renderReferee(races, refereeExamples);
+  renderStrategyGame(strategyGame);
   renderDetail(races);
 
   wrapGlossaryTerms(document.body);
@@ -956,43 +958,51 @@ function renderClaim(races) {
   }
 }
 
-/* ---------------- Referee mini-game ---------------- */
+/* ---------------- Strategy game: "You call the strategy" ---------------- */
+// Two real pit-wall decisions (2025 & 2026 Abu Dhabi finales), built from
+// scripts/build_strategy_game.py. Both options in each case are things real
+// drivers actually did at that exact lap -- picking one just means you
+// follow that driver's real remaining race. Nothing here is simulated.
 
-function renderReferee(races, examples) {
+function renderStrategyGame(cases) {
   const root = d3.select("#referee-game").html("");
-  if (!examples || !examples.length) {
-    root.html(`<p class="empty-state">Referee examples not generated &mdash; run
-      <code>scripts/build_referee_examples.py</code>.</p>`);
+  if (!cases || !cases.length) {
+    root.html(`<p class="empty-state">Strategy game data not generated &mdash; run
+      <code>scripts/build_strategy_game.py</code>.</p>`);
     return;
   }
 
-  const byKey = new Map(races.map(r => [`${r.season}-${r.round}`, r]));
-  let idx = 0;
-  let playerStrict = 0;
+  cases.forEach(c => buildCase(root, c));
+}
 
-  const panel = root.append("div").attr("class", "referee-panel");
-  const progressRow = panel.append("div").attr("class", "referee-progress-row");
-  const progress = progressRow.append("div").attr("class", "referee-progress");
-  const replayBtn = progressRow.append("button").attr("class", "referee-replay").text("↻ Replay");
+function buildCase(root, c) {
+  const panel = root.append("div").attr("class", "strategy-panel");
+
+  const header = panel.append("div").attr("class", "strategy-header");
+  header.append("div").attr("class", "strategy-race").text(`${c.season} ${c.eventName}`);
+  header.append("div").attr("class", "strategy-lap").text(`Lap ${c.decisionLap} of ${c.raceLaps}`);
+
+  panel.append("div").attr("class", "strategy-stakes")
+    .attr("title", c.stakes.entering)
+    .html(`<b>At stake: ${c.stakes.headline}.</b> ${c.stakes.entering}`);
+
+  panel.append("p").attr("class", "strategy-prompt")
+    .html(`Two cars, running wheel to wheel. Make the call:`);
+
+  const optionsRow = panel.append("div").attr("class", "strategy-options");
   const svgWrap = panel.append("div");
-  const caption = panel.append("div").attr("class", "referee-caption");
-  const buttons = panel.append("div").attr("class", "referee-buttons");
-  const btnReal = buttons.append("button").text("Real overtake");
-  const btnNo = buttons.append("button").text("Doesn't count");
-  const verdict = panel.append("div").attr("class", "referee-verdict");
-  const scoreRow = panel.append("div").attr("class", "referee-score-row").style("display", "none");
+  const reveal = panel.append("div").attr("class", "strategy-reveal").style("display", "none");
 
-  const REASON_TEXT = {
-    lap1: "It happened on the opening lap, in the first-lap shuffle.",
-    pit: "One of the two cars had just pitted in or out.",
-    safety_car: "It happened under safety car or VSC, not real racing pace.",
-    retired: "One of the two drivers later retired from the race.",
-    other: "Excluded for another reason in the strict count.",
-  };
+  const buttons = c.options.map(opt => {
+    const btn = optionsRow.append("button").attr("title", `${opt.follow.name} — ${opt.follow.team}`);
+    btn.append("span").attr("class", "opt-label").text(opt.label);
+    btn.append("span").attr("class", "opt-sub").text(opt.detail);
+    return btn;
+  });
 
-  function drawSnippet(ex, race) {
+  function drawTraces(chosenKey) {
     svgWrap.html("");
-    const width = 900, height = 220, margin = { top: 16, right: 60, bottom: 30, left: 30 };
+    const width = 900, height = 220, margin = { top: 16, right: 70, bottom: 30, left: 30 };
     const innerW = width - margin.left - margin.right, innerH = height - margin.top - margin.bottom;
     const svg = svgWrap.append("svg")
       .attr("viewBox", `0 0 ${width} ${height}`)
@@ -1000,125 +1010,59 @@ function renderReferee(races, examples) {
       .style("width", "100%").style("height", "auto").style("display", "block");
     const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
-    const lapsFor = d => race.driverLaps.filter(r => r.driver === d && r.lap >= ex.windowStart && r.lap <= ex.windowEnd).sort((a, b) => a.lap - b.lap);
-    const driverRows = lapsFor(ex.driver), rivalRows = lapsFor(ex.rival);
-    const allPos = [...driverRows, ...rivalRows].map(r => r.position);
-    const x = d3.scaleLinear().domain([ex.windowStart, ex.windowEnd]).range([0, innerW]);
+    const allLaps = c.options.flatMap(o => o.trace.map(d => d.lap));
+    const allPos = c.options.flatMap(o => o.trace.map(d => d.position));
+    const x = d3.scaleLinear().domain([d3.min(allLaps), d3.max(allLaps)]).range([0, innerW]);
     const y = d3.scaleLinear().domain([d3.min(allPos) - 1, d3.max(allPos) + 1]).range([0, innerH]);
     const line = d3.line().x(d => x(d.lap)).y(d => y(d.position));
 
     g.append("g").attr("class", "axis").attr("transform", `translate(0,${innerH})`)
-      .call(d3.axisBottom(x).ticks(ex.windowEnd - ex.windowStart).tickFormat(d3.format("d")));
-
-    // faint guide line at the lap where the position change actually happens
+      .call(d3.axisBottom(x).ticks(8).tickFormat(d3.format("d")));
     g.append("line")
-      .attr("x1", x(ex.lap)).attr("x2", x(ex.lap)).attr("y1", 0).attr("y2", innerH)
+      .attr("x1", x(c.decisionLap)).attr("x2", x(c.decisionLap)).attr("y1", 0).attr("y2", innerH)
       .attr("stroke", "var(--gridline)").attr("stroke-width", 1.5).attr("stroke-dasharray", "4,4");
 
-    const duration = 2200;
-    const series = [[driverRows, C2026, ex.driver], [rivalRows, "var(--text-muted)", ex.rival]];
-
-    series.forEach(([rows, color, label]) => {
-      if (rows.length < 2) return;
-      const path = g.append("path").datum(rows).attr("d", line)
-        .attr("fill", "none").attr("stroke", color).attr("stroke-width", 3);
-      const node = path.node();
-      const len = node.getTotalLength();
-      path.attr("stroke-dasharray", `${len} ${len}`).attr("stroke-dashoffset", len)
-        .transition().duration(duration).ease(d3.easeLinear).attr("stroke-dashoffset", 0);
-
-      const runner = g.append("circle").attr("r", 6).attr("fill", color)
-        .attr("cx", x(rows[0].lap)).attr("cy", y(rows[0].position));
-      runner.transition().duration(duration).ease(d3.easeLinear)
-        .tween("move", () => t => {
-          const p = node.getPointAtLength(t * len);
-          runner.attr("cx", p.x).attr("cy", p.y);
-        });
-
-      const last = rows[rows.length - 1];
-      g.append("text").attr("x", x(last.lap) + 10).attr("y", y(last.position) + 4)
-        .attr("fill", color === C2026 ? readableText(color) : "var(--text-secondary)")
-        .style("font-size", "14px").style("font-weight", "700")
-        .style("opacity", 0).text(label)
-        .transition().delay(duration * 0.85).duration(duration * 0.15).style("opacity", 1);
+    const duration = 1800;
+    c.options.forEach(opt => {
+      const chosen = opt.key === chosenKey;
+      const color = chosen ? C2026 : "var(--text-muted)";
+      const path = g.append("path").datum(opt.trace).attr("d", line)
+        .attr("fill", "none").attr("stroke", color)
+        .attr("stroke-width", chosen ? 3 : 2)
+        .attr("stroke-dasharray", chosen ? null : "5,4");
+      if (chosen) {
+        const node = path.node();
+        const len = node.getTotalLength();
+        path.attr("stroke-dasharray", `${len} ${len}`).attr("stroke-dashoffset", len)
+          .transition().duration(duration).ease(d3.easeLinear).attr("stroke-dashoffset", 0);
+      }
+      const last = opt.trace[opt.trace.length - 1];
+      g.append("text").attr("x", x(last.lap) + 8).attr("y", y(last.position) + 4)
+        .attr("fill", chosen ? readableText(C2026) : "var(--text-secondary)")
+        .style("font-size", "13px").style("font-weight", chosen ? "700" : "400")
+        .text(`${opt.follow.abbr} P${opt.follow.finalPosition}`);
     });
-
-    // pulse ring at the event lap once the runners reach it
-    const eventFrac = (ex.lap - ex.windowStart) / (ex.windowEnd - ex.windowStart);
-    const eventRow = driverRows.find(r => r.lap === ex.lap) || driverRows[driverRows.length - 1];
-    if (eventRow) {
-      g.append("circle")
-        .attr("cx", x(eventRow.lap)).attr("cy", y(eventRow.position))
-        .attr("r", 0).attr("fill", "none").attr("stroke", C2026).attr("stroke-width", 2.5)
-        .style("opacity", 0)
-        .transition().delay(duration * eventFrac).duration(500)
-        .attr("r", 16).style("opacity", 1)
-        .transition().duration(400).style("opacity", 0);
-    }
   }
 
-  function showExample() {
-    const ex = examples[idx];
-    const race = byKey.get(`${ex.season}-${ex.round}`);
-    progress.text(`Case ${idx + 1} of ${examples.length}`);
-    verdict.text("").attr("class", "referee-verdict");
-    btnReal.attr("disabled", null);
-    btnNo.attr("disabled", null);
-    if (!race) { caption.text("Race data unavailable for this example."); return; }
-    drawSnippet(ex, race);
-    caption.html(`<b>${ex.driver}</b> moves ahead of <b>${ex.rival}</b> on lap ${ex.lap}, into P${ex.positionAfter}, in the ${ex.eventName} (${ex.season}).`);
+  function choose(opt) {
+    buttons.forEach(b => b.attr("disabled", true));
+    drawTraces(opt.key);
+    reveal.style("display", "block").html(`
+      <div class="follow-line">You followed <b>${opt.follow.name}</b> (${opt.follow.team}). ${opt.detail}
+      They finished <b>P${opt.follow.finalPosition}</b>.</div>
+      <div class="resolved-line">${c.stakes.resolved}</div>
+    `);
   }
 
-  function answer(guessReal) {
-    const ex = examples[idx];
-    const correct = guessReal === ex.strict;
-    if (ex.strict) playerStrict += guessReal ? 1 : 0;
-    verdict
-      .attr("class", "referee-verdict " + (correct ? "correct" : "wrong"))
-      .html(
-        (correct ? "Correct. " : "Not quite. ") +
-        (ex.strict ? "The strict count says this was a real overtake." : `The strict count excludes this: ${REASON_TEXT[ex.reason] || "it doesn't count."}`)
-      );
-    btnReal.attr("disabled", true);
-    btnNo.attr("disabled", true);
-    idx += 1;
-    if (idx < examples.length) {
-      setTimeout(showExample, 1600);
-    } else {
-      setTimeout(showFinal, 1600);
-    }
-  }
-
-  function showFinal() {
-    svgWrap.html("");
-    caption.text("");
-    buttons.style("display", "none");
-    progress.text("Done");
-    const strictTotal = examples.filter(e => e.strict).length;
-    verdict.attr("class", "referee-verdict")
-      .html(`You called ${playerStrict} of these ${strictTotal} real passes "real overtake" &mdash; ` +
-            `the same kind of judgment call that makes loose and strict counts disagree across the whole season.`);
-    scoreRow.style("display", "flex");
-  }
-
-  btnReal.on("click", () => answer(true));
-  btnNo.on("click", () => answer(false));
+  const replayBtn = panel.append("button").attr("class", "strategy-replay").text("↻ Try the other call").style("display", "none");
   replayBtn.on("click", () => {
-    const ex = examples[idx];
-    const race = byKey.get(`${ex.season}-${ex.round}`);
-    if (race) drawSnippet(ex, race);
+    buttons.forEach(b => b.attr("disabled", null));
+    svgWrap.html("");
+    reveal.style("display", "none");
+    replayBtn.style("display", "none");
   });
-  // Don't start the animation until the reader actually scrolls to it.
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach(e => {
-        if (e.isIntersecting) { showExample(); io.disconnect(); }
-      });
-    }, { threshold: 0.3 });
-    io.observe(panel.node());
-  } else {
-    showExample();
-  }
+
+  buttons.forEach((b, i) => b.on("click", () => { choose(c.options[i]); replayBtn.style("display", "inline-block"); }));
 }
 
 /* ---------------- View 1: definition toggle ---------------- */
